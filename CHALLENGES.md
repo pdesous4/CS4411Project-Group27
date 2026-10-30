@@ -111,6 +111,10 @@ The first verification printed the first row of each result, and two charts look
 
 **Fix.** `scripts/import_dashboards.py` sends the passwords from `.env` in the `passwords` field of `POST /api/v1/dashboard/import/` (the API equivalent of the password prompt in the UI's import dialog).
 
+**Follow-up bug.** The first version keyed the password map by the full path inside the ZIP (`dashboard_export_20261030T154355/databases/NYC_Taxi_ClickHouse.yaml`). Superset answered with an HTTP 500 and the server log said `databases/NYC_Taxi_ClickHouse.yaml: {'_schema': ['Must provide a password for the database']}`: the key must be the path *relative to the export folder*. Fixed by stripping the first path component.
+
+**Tested** by deleting every dashboard, chart, dataset and database connection from Superset, importing the two ZIPs, and checking both dashboards in a browser (data + borough filter).
+
 ---
 
 ## 12. Checking that the dashboards *render*, not just that the API works
@@ -128,3 +132,25 @@ Filter check: borough = Queens gave 294,981 trips on both dashboards, equal to a
 ## 13. Design decision: a database-side histogram
 
 Superset's built-in Histogram chart fetches *raw rows* (up to the row limit) and bins them in Python. That would measure network/pandas cost rather than database speed, and silently truncate at the row limit. Instead the virtual dataset has a `distance_bin_miles` column (`LEAST(FLOOR(trip_distance), 30)`) and the chart is a bar chart of `COUNT(*)` per bin, so binning happens inside the database over all rows.
+
+---
+
+## 14. Verifying async SQL Lab through the API
+
+To prove Celery is really used (not just configured), `bootstrap.py` submits a SQL Lab query per database with `runAsync: true` and waits for the worker. Three API quirks came up while writing the check:
+
+* `POST /api/v1/sqllab/execute/` answers immediately with `{"query": {"state": "pending", ...}}`. There is no top-level `status`.
+* The `id` in that response is the *client-side* id string you sent, not the numeric query id, so `GET /api/v1/query/<id>` returns 404.
+* `client_id` is not an allowed filter column on `GET /api/v1/query/`.
+
+**Fix.** Each check query gets a unique SQL comment; the script lists recent queries, finds its own by SQL text, and fetches the result with `GET /api/v1/sqllab/results/?q=(key:'<results_key>')`. That last call reads from the Redis results backend (DB 3), so a success proves the whole async path. The worker log shows `Task sql_lab.get_sql_results[...] succeeded`.
+
+---
+
+## 15. Scaling to 12 months
+
+`MONTHS=12` loaded 48,722,388 rows (all of 2025, ~10 min). Nothing had to change for it, but these things are worth noting for the report:
+
+* The Postgres web request timeout had been raised to 300 s in advance (`GUNICORN_TIMEOUT`, `SUPERSET_WEBSERVER_TIMEOUT`); the slowest uncached Postgres chart took ~13.5 s, so the 60 s default would also have been fine at this size, but not with much more data.
+* Warm (cached) timings vary between ~110 and ~300 ms even though no database is involved. This is Superset/HTTP noise, which is why the benchmark reports medians over several reps.
+* Postgres "Trips by hour of day" (13.5 s vs 0.5 s on ClickHouse) is the worst case: `EXTRACT(HOUR ...)` must be computed for all 48.7M rows and no index helps, while ClickHouse reads just one compressed column.

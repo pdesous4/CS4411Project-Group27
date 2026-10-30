@@ -1,0 +1,161 @@
+label,timestamp,backend,chart,chart_id,mode,rep,ms,is_cached,rowcount,total_trips
+months12,20261030_160252,PostgreSQL,Total trips,33,cold,1,1819.8,False,1,48722388
+months12,20261030_160252,PostgreSQL,Total trips,33,cold,2,1887.6,False,1,48722388
+months12,20261030_160252,PostgreSQL,Total trips,33,cold,3,1717.2,False,1,48722388
+months12,20261030_160252,PostgreSQL,Total trips,33,cold,4,1937.4,False,1,48722388
+months12,20261030_160252,PostgreSQL,Total trips,33,cold,5,3847.6,False,1,48722388
+months12,20261030_160252,PostgreSQL,Total trips,33,warm,1,151.1,True,1,48722388
+months12,20261030_160252,PostgreSQL,Total trips,33,warm,2,144.9,True,1,48722388
+months12,20261030_160252,PostgreSQL,Total trips,33,warm,3,140.3,True,1,48722388
+months12,20261030_160252,PostgreSQL,Total trips,33,warm,4,148.3,True,1,48722388
+months12,20261030_160252,PostgreSQL,Total trips,33,warm,5,159.2,True,1,48722388
+months12,20261030_160252,ClickHouse,Total trips,41,cold,1,431.1,False,1,48722388
+months12,20261030_160252,ClickHouse,Total trips,41,cold,2,553.6,False,1,48722388
+months12,20261030_160252,ClickHouse,Total trips,41,cold,3,474.8,False,1,48722388
+months12,20261030_160252,ClickHouse,Total trips,41,cold,4,460.0,False,1,48722388
+months12,20261030_160252,ClickHouse,Total trips,41,cold,5,437.1,False,1,48722388
+months12,20261030_160252,ClickHouse,Total trips,41,warm,1,158.5,True,1,48722388
+months12,20261030_160252,ClickHouse,Total trips,41,warm,2,163.4,True,1,48722388
+months12,20261030_160252,ClickHouse,Total trips,41,warm,3,140.0,True,1,48722388
+months12,20261030_160252,ClickHouse,Total trips,41,warm,4,139.5,True,1,48722388
+months12,20261030_160252,ClickHouse,Total trips,41,warm,5,138.4,True,1,48722388
+months12,20261030_160252,PostgreSQL,Trips per day,34,cold,1,9827.2,False,365,48722388
+months12,20261030_160252,PostgreSQL,Trips per day,34,cold,2,8466.7,False,365,48722388
+months12,20261030_160252,PostgreSQL,Trips per day,34,cold,3,10027.1,False,365,48722388
+months12,20261030_160252,PostgreSQL,Trips per day,34,cold,4,9660.2,False,365,48722388
+months12,20261030_160252,PostgreSQL,Trips per day,34,cold,5,9000.4,False,365,48722388
+months12,20261030_160252,PostgreSQL,Trips per day,34,warm,1,144.6,True,365,48722388
+months12,20261030_160252,PostgreSQL,Trips per day,34,warm,2,172.5,True,365,48722388
+months12,20261030_160252,PostgreSQL,Trips per day,34,warm,3,147.4,True,365,48722388
+months12,20261030_160252,PostgreSQL,Trips per day,34,warm,4,146.0,True,365,48722388
+months12,20261030_160252,PostgreSQL,Trips per day,34,warm,5,185.5,True,365,48722388
+months12,20261030_160252,ClickHouse,Trips per day,42,cold,1,516.0,False,365,48722388
+months12,20261030_160252,ClickHouse,Trips per day,42,cold,2,538.7,False,365,48722388
+months12,20261030_160252,ClickHouse,Trips per day,42,cold,3,506.5,False,365,48722388
+months12,20261030_160252,ClickHouse,Trips per day,42,cold,4,554.5,False,365,48722388
+months12,20261030_160252,ClickHouse,Trips per day,42,cold,5,713.5,False,365,48722388
+months12,20261030_160252,ClickHouse,Trips per day,42,warm,1,304.4,True,365,48722388
+months12,20261030_160252,ClickHouse,Trips per day,42,warm,2,280.7,True,365,48722388
+months12,20261030_160252,ClickHouse,Trips per day,42,warm,3,200.4,True,365,48722388
+months12,20261030_160252,ClickHouse,Trips per day,42,warm,4,315.5,True,365,48722388
+months12,20261030_160252,ClickHouse,Trips per day,42,warm,5,353.1,True,365,48722388
+months12,20261030_160252,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",36,cold,1,4899.3,False,31,48722388
+months12,20261030_160252,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",36,cold,2,4694.6,False,31,48722388
+months12,20261030_160252,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",36,cold,3,4815.1,False,31,48722388
+months12,20261030_160252,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",36,cold,4,5102.3,False,31,48722388
+months12,20261030_160252,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",36,cold,5,4885.5,False,31,48722388
+months12,20261030_160252,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",36,warm,1,130.2,True,31,48722388
+months12,20261030_160252,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",36,warm,2,130.1,True,31,48722388
+months12,20261030_160252,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",36,warm,3,138.0,True,31,48722388
+months12,20261030_160252,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",36,warm,4,163.6,True,31,48722388
+months12,20261030_160252,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",36,warm,5,163.4,True,31,48722388
+months12,20261030_160252,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",44,cold,1,539.3,False,31,48722388
+months12,20261030_160252,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",44,cold,2,679.3,False,31,48722388
+months12,20261030_160252,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",44,cold,3,600.7,False,31,48722388
+months12,20261030_160252,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",44,cold,4,594.0,False,31,48722388
+months12,20261030_160252,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",44,cold,5,617.5,False,31,48722388
+months12,20261030_160252,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",44,warm,1,185.9,True,31,48722388
+months12,20261030_160252,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",44,warm,2,165.0,True,31,48722388
+months12,20261030_160252,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",44,warm,3,143.6,True,31,48722388
+months12,20261030_160252,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",44,warm,4,136.8,True,31,48722388
+months12,20261030_160252,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",44,warm,5,148.7,True,31,48722388
+months12,20261030_160252,PostgreSQL,Average fare by pickup borough,37,cold,1,7763.8,False,8,48722388
+months12,20261030_160252,PostgreSQL,Average fare by pickup borough,37,cold,2,10031.2,False,8,48722388
+months12,20261030_160252,PostgreSQL,Average fare by pickup borough,37,cold,3,8102.6,False,8,48722388
+months12,20261030_160252,PostgreSQL,Average fare by pickup borough,37,cold,4,7702.9,False,8,48722388
+months12,20261030_160252,PostgreSQL,Average fare by pickup borough,37,cold,5,7910.2,False,8,48722388
+months12,20261030_160252,PostgreSQL,Average fare by pickup borough,37,warm,1,132.6,True,8,48722388
+months12,20261030_160252,PostgreSQL,Average fare by pickup borough,37,warm,2,148.5,True,8,48722388
+months12,20261030_160252,PostgreSQL,Average fare by pickup borough,37,warm,3,210.1,True,8,48722388
+months12,20261030_160252,PostgreSQL,Average fare by pickup borough,37,warm,4,155.7,True,8,48722388
+months12,20261030_160252,PostgreSQL,Average fare by pickup borough,37,warm,5,152.9,True,8,48722388
+months12,20261030_160252,ClickHouse,Average fare by pickup borough,45,cold,1,957.7,False,8,48722388
+months12,20261030_160252,ClickHouse,Average fare by pickup borough,45,cold,2,932.0,False,8,48722388
+months12,20261030_160252,ClickHouse,Average fare by pickup borough,45,cold,3,3730.5,False,8,48722388
+months12,20261030_160252,ClickHouse,Average fare by pickup borough,45,cold,4,1074.2,False,8,48722388
+months12,20261030_160252,ClickHouse,Average fare by pickup borough,45,cold,5,908.7,False,8,48722388
+months12,20261030_160252,ClickHouse,Average fare by pickup borough,45,warm,1,281.6,True,8,48722388
+months12,20261030_160252,ClickHouse,Average fare by pickup borough,45,warm,2,298.5,True,8,48722388
+months12,20261030_160252,ClickHouse,Average fare by pickup borough,45,warm,3,314.4,True,8,48722388
+months12,20261030_160252,ClickHouse,Average fare by pickup borough,45,warm,4,325.0,True,8,48722388
+months12,20261030_160252,ClickHouse,Average fare by pickup borough,45,warm,5,132.6,True,8,48722388
+months12,20261030_160252,PostgreSQL,Trips by hour of day,35,cold,1,13802.4,False,24,48722388
+months12,20261030_160252,PostgreSQL,Trips by hour of day,35,cold,2,14264.2,False,24,48722388
+months12,20261030_160252,PostgreSQL,Trips by hour of day,35,cold,3,13548.0,False,24,48722388
+months12,20261030_160252,PostgreSQL,Trips by hour of day,35,cold,4,13062.1,False,24,48722388
+months12,20261030_160252,PostgreSQL,Trips by hour of day,35,cold,5,13373.8,False,24,48722388
+months12,20261030_160252,PostgreSQL,Trips by hour of day,35,warm,1,122.5,True,24,48722388
+months12,20261030_160252,PostgreSQL,Trips by hour of day,35,warm,2,121.8,True,24,48722388
+months12,20261030_160252,PostgreSQL,Trips by hour of day,35,warm,3,124.9,True,24,48722388
+months12,20261030_160252,PostgreSQL,Trips by hour of day,35,warm,4,134.5,True,24,48722388
+months12,20261030_160252,PostgreSQL,Trips by hour of day,35,warm,5,125.8,True,24,48722388
+months12,20261030_160252,ClickHouse,Trips by hour of day,43,cold,1,483.3,False,24,48722388
+months12,20261030_160252,ClickHouse,Trips by hour of day,43,cold,2,468.3,False,24,48722388
+months12,20261030_160252,ClickHouse,Trips by hour of day,43,cold,3,511.8,False,24,48722388
+months12,20261030_160252,ClickHouse,Trips by hour of day,43,cold,4,567.2,False,24,48722388
+months12,20261030_160252,ClickHouse,Trips by hour of day,43,cold,5,652.3,False,24,48722388
+months12,20261030_160252,ClickHouse,Trips by hour of day,43,warm,1,122.9,True,24,48722388
+months12,20261030_160252,ClickHouse,Trips by hour of day,43,warm,2,134.5,True,24,48722388
+months12,20261030_160252,ClickHouse,Trips by hour of day,43,warm,3,146.5,True,24,48722388
+months12,20261030_160252,ClickHouse,Trips by hour of day,43,warm,4,133.0,True,24,48722388
+months12,20261030_160252,ClickHouse,Trips by hour of day,43,warm,5,130.7,True,24,48722388
+months12,20261030_160252,PostgreSQL,Tip % by payment type,38,cold,1,6606.6,False,6,48722388
+months12,20261030_160252,PostgreSQL,Tip % by payment type,38,cold,2,6303.4,False,6,48722388
+months12,20261030_160252,PostgreSQL,Tip % by payment type,38,cold,3,6916.4,False,6,48722388
+months12,20261030_160252,PostgreSQL,Tip % by payment type,38,cold,4,7159.1,False,6,48722388
+months12,20261030_160252,PostgreSQL,Tip % by payment type,38,cold,5,6477.6,False,6,48722388
+months12,20261030_160252,PostgreSQL,Tip % by payment type,38,warm,1,132.4,True,6,48722388
+months12,20261030_160252,PostgreSQL,Tip % by payment type,38,warm,2,131.0,True,6,48722388
+months12,20261030_160252,PostgreSQL,Tip % by payment type,38,warm,3,176.5,True,6,48722388
+months12,20261030_160252,PostgreSQL,Tip % by payment type,38,warm,4,139.4,True,6,48722388
+months12,20261030_160252,PostgreSQL,Tip % by payment type,38,warm,5,141.4,True,6,48722388
+months12,20261030_160252,ClickHouse,Tip % by payment type,46,cold,1,1004.5,False,6,48722388
+months12,20261030_160252,ClickHouse,Tip % by payment type,46,cold,2,976.2,False,6,48722388
+months12,20261030_160252,ClickHouse,Tip % by payment type,46,cold,3,941.8,False,6,48722388
+months12,20261030_160252,ClickHouse,Tip % by payment type,46,cold,4,977.5,False,6,48722388
+months12,20261030_160252,ClickHouse,Tip % by payment type,46,cold,5,941.0,False,6,48722388
+months12,20261030_160252,ClickHouse,Tip % by payment type,46,warm,1,141.5,True,6,48722388
+months12,20261030_160252,ClickHouse,Tip % by payment type,46,warm,2,160.3,True,6,48722388
+months12,20261030_160252,ClickHouse,Tip % by payment type,46,warm,3,243.2,True,6,48722388
+months12,20261030_160252,ClickHouse,Tip % by payment type,46,warm,4,283.1,True,6,48722388
+months12,20261030_160252,ClickHouse,Tip % by payment type,46,warm,5,282.7,True,6,48722388
+months12,20261030_160252,PostgreSQL,Top 10 pickup zones,39,cold,1,5309.4,False,10,48722388
+months12,20261030_160252,PostgreSQL,Top 10 pickup zones,39,cold,2,5609.0,False,10,48722388
+months12,20261030_160252,PostgreSQL,Top 10 pickup zones,39,cold,3,5898.2,False,10,48722388
+months12,20261030_160252,PostgreSQL,Top 10 pickup zones,39,cold,4,5515.9,False,10,48722388
+months12,20261030_160252,PostgreSQL,Top 10 pickup zones,39,cold,5,5618.7,False,10,48722388
+months12,20261030_160252,PostgreSQL,Top 10 pickup zones,39,warm,1,142.3,True,10,48722388
+months12,20261030_160252,PostgreSQL,Top 10 pickup zones,39,warm,2,153.6,True,10,48722388
+months12,20261030_160252,PostgreSQL,Top 10 pickup zones,39,warm,3,138.4,True,10,48722388
+months12,20261030_160252,PostgreSQL,Top 10 pickup zones,39,warm,4,162.2,True,10,48722388
+months12,20261030_160252,PostgreSQL,Top 10 pickup zones,39,warm,5,129.5,True,10,48722388
+months12,20261030_160252,ClickHouse,Top 10 pickup zones,47,cold,1,1240.4,False,10,48722388
+months12,20261030_160252,ClickHouse,Top 10 pickup zones,47,cold,2,1083.2,False,10,48722388
+months12,20261030_160252,ClickHouse,Top 10 pickup zones,47,cold,3,1032.5,False,10,48722388
+months12,20261030_160252,ClickHouse,Top 10 pickup zones,47,cold,4,1099.3,False,10,48722388
+months12,20261030_160252,ClickHouse,Top 10 pickup zones,47,cold,5,992.9,False,10,48722388
+months12,20261030_160252,ClickHouse,Top 10 pickup zones,47,warm,1,146.1,True,10,48722388
+months12,20261030_160252,ClickHouse,Top 10 pickup zones,47,warm,2,239.8,True,10,48722388
+months12,20261030_160252,ClickHouse,Top 10 pickup zones,47,warm,3,158.8,True,10,48722388
+months12,20261030_160252,ClickHouse,Top 10 pickup zones,47,warm,4,154.6,True,10,48722388
+months12,20261030_160252,ClickHouse,Top 10 pickup zones,47,warm,5,161.4,True,10,48722388
+months12,20261030_160252,PostgreSQL,Trips by pickup zone,40,cold,1,9831.3,False,261,48722388
+months12,20261030_160252,PostgreSQL,Trips by pickup zone,40,cold,2,9054.8,False,261,48722388
+months12,20261030_160252,PostgreSQL,Trips by pickup zone,40,cold,3,9149.1,False,261,48722388
+months12,20261030_160252,PostgreSQL,Trips by pickup zone,40,cold,4,11185.5,False,261,48722388
+months12,20261030_160252,PostgreSQL,Trips by pickup zone,40,cold,5,8740.4,False,261,48722388
+months12,20261030_160252,PostgreSQL,Trips by pickup zone,40,warm,1,126.5,True,261,48722388
+months12,20261030_160252,PostgreSQL,Trips by pickup zone,40,warm,2,117.9,True,261,48722388
+months12,20261030_160252,PostgreSQL,Trips by pickup zone,40,warm,3,113.8,True,261,48722388
+months12,20261030_160252,PostgreSQL,Trips by pickup zone,40,warm,4,122.2,True,261,48722388
+months12,20261030_160252,PostgreSQL,Trips by pickup zone,40,warm,5,116.7,True,261,48722388
+months12,20261030_160252,ClickHouse,Trips by pickup zone,48,cold,1,1446.5,False,261,48722388
+months12,20261030_160252,ClickHouse,Trips by pickup zone,48,cold,2,1574.6,False,261,48722388
+months12,20261030_160252,ClickHouse,Trips by pickup zone,48,cold,3,1494.9,False,261,48722388
+months12,20261030_160252,ClickHouse,Trips by pickup zone,48,cold,4,1388.6,False,261,48722388
+months12,20261030_160252,ClickHouse,Trips by pickup zone,48,cold,5,1444.2,False,261,48722388
+months12,20261030_160252,ClickHouse,Trips by pickup zone,48,warm,1,131.3,True,261,48722388
+months12,20261030_160252,ClickHouse,Trips by pickup zone,48,warm,2,112.5,True,261,48722388
+months12,20261030_160252,ClickHouse,Trips by pickup zone,48,warm,3,111.9,True,261,48722388
+months12,20261030_160252,ClickHouse,Trips by pickup zone,48,warm,4,113.1,True,261,48722388
+months12,20261030_160252,ClickHouse,Trips by pickup zone,48,warm,5,119.5,True,261,48722388

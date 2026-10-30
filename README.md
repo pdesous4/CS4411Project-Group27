@@ -175,10 +175,15 @@ Step 2: building databases, datasets, charts and dashboards via the REST API
   Trips by pickup zone                                PostgreSQL: 260 rows, ClickHouse: 260 rows MATCH
 
 All 8 charts returned identical data on both backends (3,475,204 trips).
+
+=== Verifying async SQL Lab (Celery worker -> Redis results backend) ===
+  NYC Taxi (PostgreSQL)    status=success  COUNT(*)=3,475,204
+  NYC Taxi (ClickHouse)    status=success  COUNT(*)=3,475,204
 ```
 
 The verification runs every chart's query on both backends (cache bypassed) and
-compares the full result sets. IDs may differ on re-runs: bootstrap deletes and
+compares the full result sets, then runs one SQL Lab query per database in async
+mode to prove the Celery worker and the Redis results backend work. IDs may differ on re-runs: bootstrap deletes and
 rebuilds its own objects each time, so it is safe to run again.
 
 ---
@@ -193,7 +198,7 @@ Two settings in `.env` (or on the command line) control what is loaded:
 | `MONTHS` | `1` | number of consecutive months |
 
 ```bash
-# full year 2025 (~41M rows, ~10 min to load)
+# full year 2025 (48.7M rows, ~10 min to load)
 MONTHS=12 docker compose run --rm tools python scripts/load_data.py
 
 # a different window, e.g. 3 months starting March 2024
@@ -252,6 +257,27 @@ Sum of median cold times (≈ loading the whole dashboard uncached):
   PostgreSQL     7036.6 ms   (3,475,204 trips)
   ClickHouse     2409.0 ms   (3,475,204 trips)
 ```
+
+### Results from our run
+
+Median **cold** (cache bypassed) time in ms, 5 reps, on a 16-core / 16 GB WSL2
+laptop. Raw data: `results/benchmark_months{1,12}_*.csv`.
+
+| Chart | PG 1 mo | CH 1 mo | PG 12 mo | CH 12 mo | PG/CH @12 |
+|---|---:|---:|---:|---:|---:|
+| Total trips | 299 | 277 | 1,888 | 460 | 4.1× |
+| Trips per day | 1,493 | 245 | 9,660 | 539 | 17.9× |
+| Trip distance distribution | 472 | 253 | 4,886 | 601 | 8.1× |
+| Average fare by pickup borough | 734 | 283 | 7,910 | 958 | 8.3× |
+| Trips by hour of day | 1,977 | 264 | 13,548 | 512 | 26.5× |
+| Tip % by payment type | 608 | 478 | 6,607 | 976 | 6.8× |
+| Top 10 pickup zones | 570 | 288 | 5,609 | 1,083 | 5.2× |
+| Trips by pickup zone (table) | 884 | 322 | 9,149 | 1,446 | 6.3× |
+| **Whole dashboard (sum)** | **7,037** | **2,409** | **59,256** | **6,575** | **9.0×** |
+
+1 month = 3,475,204 trips; 12 months = 48,722,388 trips (14× more rows).
+Postgres got ~8.4× slower, ClickHouse ~2.7× slower. **Warm** (cached) requests
+took 110-300 ms on both backends at both sizes, since the database isn't contacted.
 
 ### Interpreting the results
 

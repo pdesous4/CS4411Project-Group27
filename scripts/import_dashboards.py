@@ -29,9 +29,11 @@ def main():
     api.login(os.environ["SUPERSET_ADMIN_USER"], os.environ["SUPERSET_ADMIN_PASSWORD"])
 
     for path in sorted(glob.glob("dashboards/*.zip")):
-        # The password map is keyed by the database YAML's path inside the ZIP
+        # The password map is keyed by the database YAML's path inside the ZIP,
+        # *without* the top-level "dashboard_export_<timestamp>/" folder,
+        # e.g. "databases/NYC_Taxi_PostgreSQL.yaml".
         names = zipfile.ZipFile(path).namelist()
-        passwords = {n: PASSWORDS[os.path.basename(n)] for n in names
+        passwords = {n.split("/", 1)[1]: PASSWORDS[os.path.basename(n)] for n in names
                      if "/databases/" in n and os.path.basename(n) in PASSWORDS}
         with open(path, "rb") as f:
             r = api.s.post(f"{api.url}/api/v1/dashboard/import/",

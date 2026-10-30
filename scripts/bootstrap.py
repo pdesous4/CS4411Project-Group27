@@ -13,7 +13,8 @@ Steps:
          d. assemble a dashboard with native filters (date range, borough)
          e. export the dashboard as a ZIP into ./dashboards
     3. Verify: run every chart's query through the API and compare the numbers
-       returned by the two backends.
+       returned by the two backends, then run one async SQL Lab query per
+       database to prove the Celery worker and Redis results backend work.
 
 Re-running is safe: objects created by a previous run are deleted and rebuilt.
 """
@@ -21,6 +22,7 @@ import argparse
 import json
 import os
 import subprocess
+import time
 import uuid
 
 from superset_api import SupersetClient
@@ -458,6 +460,29 @@ def verify(api, built):
           f"({value:,} trips).")
 
 
+def verify_async_sqllab(api):
+    """Run one SQL Lab query per database in async mode (Celery worker + Redis results)."""
+    print("\n=== Verifying async SQL Lab (Celery worker -> Redis results backend) ===")
+    for d in api.list_all("database"):
+        # A unique comment lets us find this exact query in the query history
+        sql = f"SELECT COUNT(*) AS n FROM trips -- bootstrap check {time.time()}"
+        api.post("/api/v1/sqllab/execute/", {
+            "database_id": d["id"], "sql": sql, "runAsync": True,
+            "client_id": f"b{int(time.time() * 1000) % 10**9}"})
+        for _ in range(300):  # the worker picks it up; poll for up to 5 minutes
+            time.sleep(1)
+            history = api.get("/api/v1/query/", params={
+                "q": "(order_column:changed_on,order_direction:desc,page_size:20)"})["result"]
+            query = next((q for q in history if q["sql"] == sql), None)
+            if query and query["status"] in ("success", "failed"):
+                break
+        if not query or query["status"] != "success":
+            raise SystemExit(f"ERROR: async SQL Lab query on {d['database_name']} did not succeed")
+        key = api.get(f"/api/v1/query/{query['id']}")["result"]["results_key"]
+        rows = api.get("/api/v1/sqllab/results/", params={"q": f"(key:'{key}')"})["data"]
+        print(f"  {d['database_name']:<24} status=success  COUNT(*)={rows[0]['n']:,}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--init-only", action="store_true",
@@ -476,6 +501,7 @@ def main():
     built = {b["label"]: build_backend(api, b) for b in BACKENDS}
 
     verify(api, built)
+    verify_async_sqllab(api)
     print("\nDone. Open http://localhost:8088 and log in as "
           f"'{ADMIN_USER}' to see the dashboards.")
 

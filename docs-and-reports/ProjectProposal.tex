@@ -1,0 +1,70 @@
+\documentclass[12pt]{article}
+\usepackage[a4paper, left=3.17cm, right=3.17cm, top=2.54cm, bottom=2.54cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{chemformula}
+\usepackage{cite}
+\usepackage[colorlinks, linkcolor=black, anchorcolor=black, citecolor=black]{hyperref}
+\usepackage{graphicx}
+\setlength{\parskip}{0.5em}
+
+\title{Apache Superset: Architecture Analysis and a Row-Store vs.\ Column-Store Backend Case Study}
+\author{Group 27\\
+Patrick DeSousa (251225522)\\
+Member 2 ([Student ID])\\
+Member 3 ([Student ID])\\
+Member 4 ([Student ID])}
+
+\begin{document}
+% The proposal is limited to three pages, so the title page, table of
+% contents and page break from the report template are replaced by a
+% compact title block. Restore them for the final report.
+\maketitle
+
+\section{Background and Significance}
+
+Apache Superset is an open-source data exploration and visualization platform. It was created at Airbnb, passed through the Apache Incubator, and is now an Apache top-level project~\cite{superset}. It is a free, self-hosted alternative to commercial business intelligence tools such as Tableau and IBM Cognos. Users connect it to a database, write queries in SQL Lab or build charts through a no-code interface, and combine the charts into dashboards with shared interactive filters.
+
+Superset is interesting from a data-management perspective because it \emph{does not store analytical data itself}. It has no storage or query engine of its own. It keeps only a small metadata database (users, charts, dashboards, saved queries, connection settings) and generates SQL that it sends to external databases through SQLAlchemy. The responsiveness of a dashboard therefore depends heavily on the database behind it, together with Superset's caching and asynchronous execution layers. Its architecture combines a Flask backend, a React frontend, Redis for caching and message brokering, and Celery workers for asynchronous queries and scheduled reports. This makes it a realistic multi-component data application that touches several course topics: query processing, storage layouts, caching, and the trade-offs between row and column stores~\cite{abadi2008}.
+
+\section{Goals and Objectives}
+
+The goal is a clear, evidence-based analysis of Superset's architecture and features, supported by a reproducible case study that measures how backend choice, caching, and data size affect dashboard performance.
+
+\begin{enumerate}
+  \item \textbf{Architecture.} Document Superset's components (web server, metadata database, SQLAlchemy connectors, Redis caches, Celery worker and beat) and trace a dashboard query end to end.
+  \item \textbf{Features.} Analyze how the main features work internally: SQL Lab, datasets and saved metrics, charts and dashboards, native filters, Jinja templating, caching, asynchronous queries, alerts and reports, role-based access control and row-level security, the REST API, and embedding.
+  \item \textbf{Case study.} Deploy Superset with Docker Compose and build the same eight-chart dashboard on two backends loaded with identical data: PostgreSQL (row store, baseline) and ClickHouse (column store)~\cite{clickhouse}. Verify that every chart returns identical results on both.
+  \item \textbf{Experiments.} Measure chart and dashboard latency for cache bypassed vs.\ Redis-cached, PostgreSQL vs.\ ClickHouse, increasing data sizes (1, 3, and 12 months), synchronous vs.\ Celery-based asynchronous SQL Lab queries, and, time permitting, several simultaneous users.
+  \item \textbf{Explanation.} Relate the results to course concepts (row vs.\ column storage, compression, vectorized execution, indexes, query plans) by inspecting the SQL Superset generates and PostgreSQL \texttt{EXPLAIN} output.
+  \item \textbf{Reproducibility.} Provide a repository that rebuilds the whole study from scratch: pinned versions, load and setup scripts, exported dashboards, benchmark scripts, and step-by-step documentation.
+\end{enumerate}
+
+\section{Case Study Design}
+
+\textbf{Data.} NYC Taxi \& Limousine Commission Yellow Taxi trips in Parquet format (about 3.5 million trips per month) plus the taxi zone lookup table~\cite{tlc}. The number of months loaded is configurable so that scaling with data size can be tested.
+
+\textbf{Dashboard.} Eight charts (total trips, trips per day, trips by hour, trip-distance distribution, average fare by borough, tip percentage by payment type, top ten pickup zones, per-zone table) with date-range and borough filters, built from one virtual dataset that joins trips to zones. The dataset SQL is valid in both PostgreSQL and ClickHouse, so both dashboards run the same logical queries.
+
+\textbf{Method.} A benchmark script calls Superset's chart-data API for every chart on every backend, first with the cache bypassed and then warm, over repeated runs after an untimed warm-up, and writes the results to CSV. PostgreSQL is given memory settings comparable to ClickHouse's defaults for fairness, machine specifications are recorded, and results are reported as medians with spread. The report will discuss limitations, such as Superset's own overhead setting a floor on latency. The demo will also show features in use, for example row-level security limiting a test user to one borough, Jinja-templated SQL, and asynchronous SQL Lab execution.
+
+\section{Resources and Tools}
+
+\begin{itemize}
+  \item \textbf{Platform:} Apache Superset 6.1.0 with Redis 7.4 (cache and Celery broker) and Celery worker and beat processes.
+  \item \textbf{Backends:} PostgreSQL 16 and ClickHouse 26.8; a separate PostgreSQL instance holds Superset's metadata.
+  \item \textbf{Deployment:} Docker Compose (WSL2 on Windows) with all image and driver versions pinned.
+  \item \textbf{Scripts and analysis:} Python for data loading, dashboard creation through the Superset REST API, verification, and benchmarking; Jupyter notebooks for plots.
+  \item \textbf{Data and documentation:} public NYC TLC data; Superset, ClickHouse, and PostgreSQL documentation; GitHub for the repository and Overleaf for the report.
+\end{itemize}
+
+\section{Deliverables and Plan}
+
+The final deliverables are the report (this template), a 15-minute recorded presentation with slides and a live demo in which all members speak, and the reproducibility package (code, data links, exported dashboards, benchmark scripts, README). The planned order of work is: (1) verified baseline deployment on both backends; (2) benchmarks at several data sizes plus the asynchronous and concurrency tests; (3) feature exploration and architecture write-up in parallel; (4) report, slides, demo recording, and a clean-machine replication test.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

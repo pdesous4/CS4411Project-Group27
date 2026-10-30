@@ -1,0 +1,213 @@
+# NYC Taxi on Apache Superset: PostgreSQL vs ClickHouse
+#
+#   docker compose up -d --build        # start everything
+#   docker compose run --rm tools python scripts/load_data.py
+#   docker compose run --rm tools python scripts/bootstrap.py
+#
+# Every image is pinned to an exact version so the stack is reproducible.
+
+# Settings shared by the 4 containers that run Superset code
+# (webserver, celery worker, celery beat, tools). YAML anchors (&/*) avoid repetition.
+# Only the `superset` service builds the image; the others reuse it by name.
+# (If every service had a `build:` section, Compose would build the same image
+# 4 times in parallel and fail with "image ... already exists".)
+x-superset-common: &superset-common
+  image: cs4411/superset:6.1.0-taxi
+  pull_policy: never   # never look for this image on Docker Hub; it is built locally
+  env_file: .env
+  environment: &superset-env
+    SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    GUNICORN_TIMEOUT: "300"
+    SERVER_WORKER_AMOUNT: "2"
+  volumes:
+    - ./superset/superset_config.py:/app/pythonpath/superset_config.py:ro
+  depends_on: &superset-depends
+    superset-db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    superset-init:
+      condition: service_completed_successfully
+
+services:
+  # ---------------------------------------------------------------- Redis
+  # Cache backend + Celery message broker
+  redis:
+    image: redis:7.4.9-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------- Superset metadata DB
+  # Stores Superset's own state (users, charts, dashboards). Not the taxi data.
+  superset-db:
+    image: postgres:16.14-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${SUPERSET_META_DB}
+      POSTGRES_USER: ${SUPERSET_META_USER}
+      POSTGRES_PASSWORD: ${SUPERSET_META_PASSWORD}
+    volumes:
+      - superset_meta_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+
+  # ---------------------------------------------------------------- Taxi data: PostgreSQL (row store)
+  taxi-postgres:
+    image: postgres:16.14-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${TAXI_PG_DB}
+      POSTGRES_USER: ${TAXI_PG_USER}
+      POSTGRES_PASSWORD: ${TAXI_PG_PASSWORD}
+    # Postgres defaults (128MB shared_buffers, 4MB work_mem) are tuned for tiny
+    # machines. Give it memory comparable to what ClickHouse uses by default so
+    # the comparison is fair. See README "Fairness notes".
+    command:
+      - postgres
+      - -c
+      - shared_buffers=2GB
+      - -c
+      - work_mem=64MB
+      - -c
+      - maintenance_work_mem=512MB
+      - -c
+      - effective_cache_size=4GB
+      - -c
+      - max_parallel_workers_per_gather=4
+      - -c
+      - jit=off
+    shm_size: 2gb   # Docker's default /dev/shm (64MB) is too small for parallel queries
+    ports:
+      - "127.0.0.1:5433:5432"   # optional: lets you connect with psql/DBeaver from the host
+    volumes:
+      - taxi_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+
+  # ---------------------------------------------------------------- Taxi data: ClickHouse (column store)
+  taxi-clickhouse:
+    image: clickhouse/clickhouse-server:26.8.36.3-alpine
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: ${TAXI_CH_DB}
+      CLICKHOUSE_USER: ${TAXI_CH_USER}
+      CLICKHOUSE_PASSWORD: ${TAXI_CH_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    ports:
+      - "127.0.0.1:8123:8123"   # optional: HTTP interface for curl / clickhouse-client
+    volumes:
+      - taxi_ch_data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping || exit 1"]
+      interval: 5s
+      retries: 20
+
+  # ---------------------------------------------------------------- Superset init (one-shot)
+  # Superset refuses to start until its metadata DB schema exists, so this
+  # container runs `superset db upgrade`, creates the admin user and runs
+  # `superset init`, then exits. The web server, worker and beat wait for it.
+  superset-init:
+    <<: *superset-common
+    working_dir: /work
+    command: ["python", "scripts/bootstrap.py", "--init-only"]
+    depends_on:   # overrides the shared list (which would make init wait for itself)
+      superset-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./superset/superset_config.py:/app/pythonpath/superset_config.py:ro
+      - ./scripts:/work/scripts:ro
+    healthcheck:
+      disable: true
+
+  # ---------------------------------------------------------------- Superset web server
+  superset:
+    <<: *superset-common
+    build:
+      context: ./superset
+    pull_policy: build
+    restart: unless-stopped
+    ports:
+      - "${SUPERSET_PORT:-8088}:8088"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8088/health')"]
+      interval: 10s
+      retries: 30
+      start_period: 30s
+
+  # ---------------------------------------------------------------- Celery worker
+  # Runs async SQL Lab queries and other background tasks.
+  superset-worker:
+    <<: *superset-common
+    restart: unless-stopped
+    command: ["celery", "--app=superset.tasks.celery_app:app", "worker",
+              "--pool=prefork", "-O", "fair", "--concurrency=4", "--loglevel=INFO"]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A superset.tasks.celery_app:app inspect ping -d celery@$$HOSTNAME"]
+      interval: 30s
+      timeout: 20s
+      retries: 5
+      start_period: 30s
+
+  # ---------------------------------------------------------------- Celery beat
+  # Scheduler that enqueues periodic tasks (alerts/reports, log pruning).
+  superset-beat:
+    <<: *superset-common
+    restart: unless-stopped
+    command: ["celery", "--app=superset.tasks.celery_app:app", "beat",
+              "--pidfile=/tmp/celerybeat.pid", "--schedule=/tmp/celerybeat-schedule",
+              "--loglevel=INFO"]
+    healthcheck:
+      # beat has no ping command; it is healthy if it wrote its pid file
+      test: ["CMD-SHELL", "test -f /tmp/celerybeat.pid"]
+      interval: 10s
+      retries: 10
+
+  # ---------------------------------------------------------------- Tools (one-off scripts)
+  # Same image as Superset (it already has pandas, pyarrow, requests and both
+  # DB drivers), with the repo's scripts and output folders mounted in.
+  # It only runs when you call `docker compose run --rm tools ...`.
+  tools:
+    <<: *superset-common
+    profiles: ["tools"]
+    working_dir: /work
+    entrypoint: []
+    command: ["python", "--version"]
+    environment:
+      <<: *superset-env
+      SUPERSET_URL: http://superset:8088
+      # Let `MONTHS=12 docker compose run ...` override the value in .env
+      MONTHS: ${MONTHS:-1}
+      START_MONTH: ${START_MONTH:-2025-01}
+    volumes:
+      - ./superset/superset_config.py:/app/pythonpath/superset_config.py:ro
+      - ./scripts:/work/scripts:ro
+      - ./data:/work/data
+      - ./dashboards:/work/dashboards
+      - ./results:/work/results
+    depends_on:
+      superset-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      taxi-postgres:
+        condition: service_healthy
+      taxi-clickhouse:
+        condition: service_healthy
+
+volumes:
+  superset_meta_data:
+  taxi_pg_data:
+  taxi_ch_data:

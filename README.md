@@ -1,0 +1,446 @@
+# NYC Taxi on Apache Superset: PostgreSQL vs ClickHouse
+
+A reproducible COMPSCI 4411 case study. One `docker compose up` plus two
+commands gives you:
+
+1. **Apache Superset 6.1.0** with **Redis** caching and **Celery** async workers
+2. The **NYC TLC Yellow Taxi** trip records (+ taxi zone lookup) loaded into
+   **PostgreSQL 16** (row store, baseline) and **ClickHouse 26.8** (column store)
+3. Both databases registered as Superset connections
+4. Two identical dashboards (8 charts + 2 native filters), one per backend,
+   built entirely through Superset's REST API and exported as ZIPs
+5. A benchmark that times every chart on both backends with and without the cache
+
+---
+
+## Contents
+
+- [Prerequisites](#prerequisites)
+- [Quick start (exact commands)](#quick-start)
+- [Step-by-step with expected output](#step-by-step-with-expected-output)
+- [Changing the data size](#changing-the-data-size)
+- [Running the benchmark](#running-the-benchmark)
+- [What's on the dashboard](#whats-on-the-dashboard)
+- [Using one dashboard with the other backend (swap step)](#swapping-a-dashboard-to-the-other-backend)
+- [Re-importing the exported dashboards](#re-importing-the-exported-dashboards)
+- [Troubleshooting](#troubleshooting)
+- [Project structure](#project-structure)
+- [Versions](#versions)
+
+---
+
+## Prerequisites
+
+| Requirement | Notes |
+|---|---|
+| Docker Engine 24+ with Compose v2 | Tested with Docker Desktop 27.5.1 / Compose v2.32.4 |
+| **8 GB RAM for Docker** (16 GB recommended for 12 months) | Docker Desktop → Settings → Resources |
+| ~3 GB disk for 1 month, ~15 GB for 12 months | images + downloads + both databases |
+| Internet access | to pull images and download the TLC files |
+| `bash`, `openssl` (optional) | to generate a secret key |
+
+**Windows:** run everything from a WSL2 terminal (Ubuntu). In Docker Desktop
+enable *Settings → Resources → WSL Integration →* your distro, then *Apply & Restart*.
+Check with `docker version` inside WSL.
+
+Nothing else (Python, database clients...) needs to be installed on your
+machine: all scripts run inside a container.
+
+---
+
+## Quick start
+
+```bash
+git clone <this repo> && cd CS4411Proj
+
+# 1. configuration (then edit .env and set a real SUPERSET_SECRET_KEY)
+cp .env.example .env
+sed -i "s|^SUPERSET_SECRET_KEY=.*|SUPERSET_SECRET_KEY=$(openssl rand -base64 42)|" .env
+
+# 2. start the stack (first run builds the image: ~2 min; then ~80 s to become healthy)
+docker compose up -d --build --wait
+
+# 3. download + load the taxi data into both databases (1 month: ~2 min)
+docker compose run --rm tools python scripts/load_data.py
+
+# 4. register DBs, create datasets, charts, dashboards; export ZIPs; verify
+docker compose run --rm tools python scripts/bootstrap.py
+
+# 5. (optional) benchmark
+docker compose run --rm tools python scripts/benchmark.py
+```
+
+Open **http://localhost:8088**, log in with `admin` / `admin` (from `.env`), and go to
+*Dashboards*:
+
+- `NYC Yellow Taxi - PostgreSQL` → http://localhost:8088/superset/dashboard/nyc-taxi-postgres/
+- `NYC Yellow Taxi - ClickHouse` → http://localhost:8088/superset/dashboard/nyc-taxi-clickhouse/
+
+To stop: `docker compose down` (keeps data). To wipe everything: `docker compose down -v`.
+
+---
+
+## Step-by-step with expected output
+
+### Step 2: `docker compose up -d --build --wait`
+
+The first run builds `cs4411/superset:6.1.0-taxi` (official image + DB drivers)
+and pulls Redis, Postgres and ClickHouse. It ends with:
+
+```
+ Container cs4411proj-superset-init-1     Exited
+ Container cs4411proj-superset-1          Healthy
+ Container cs4411proj-superset-worker-1   Healthy
+ Container cs4411proj-superset-beat-1     Healthy
+```
+
+`superset-init` is a one-shot container that runs `superset db upgrade`, creates the
+admin user and runs `superset init`; it is *supposed* to exit (code 0). Check:
+
+```bash
+docker compose ps -a
+```
+```
+SERVICE           STATUS
+redis             Up (healthy)
+superset          Up (healthy)
+superset-beat     Up (healthy)
+superset-db       Up (healthy)
+superset-init     Exited (0)
+superset-worker   Up (healthy)
+taxi-clickhouse   Up (healthy)
+taxi-postgres     Up (healthy)
+```
+
+### Step 3: `docker compose run --rm tools python scripts/load_data.py`
+
+```
+Loading 1 month(s): 2025-01 .. 2025-01
+Creating schemas (existing tables are dropped)...
+Loading taxi zones...
+  download https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv
+  loaded 265 zones
+Loading trips...
+  download https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2025-01.parquet
+    2025-01: 3,475,204 rows loaded, 22 out-of-month rows dropped (34s)
+Finishing up...
+  building Postgres indexes (pickup_datetime, pu_location_id, do_location_id)...
+  merging ClickHouse parts (OPTIMIZE TABLE ... FINAL)...
+
+Row counts
+  table           PostgreSQL    ClickHouse
+  trips            3,475,204     3,475,204
+  taxi_zones             265           265
+OK: both databases contain the same data.
+```
+
+Downloads are cached in `./data/`; re-running reuses them and fully reloads both
+databases (tables are dropped and recreated).
+
+**Schemas created** (identical columns in both):
+
+| | PostgreSQL | ClickHouse |
+|---|---|---|
+| `trips` | heap table; B-tree indexes on `pickup_datetime`, `pu_location_id`, `do_location_id` | `MergeTree`, `PARTITION BY toYYYYMM(pickup_datetime)`, `ORDER BY pickup_datetime` |
+| `taxi_zones` | `location_id` primary key | `MergeTree ORDER BY location_id` |
+
+See `COLUMNS` in [`scripts/load_data.py`](scripts/load_data.py) for column types.
+
+### Step 4: `docker compose run --rm tools python scripts/bootstrap.py`
+
+```
+Step 1: superset db upgrade / create admin / init
+Step 2: building databases, datasets, charts and dashboards via the REST API
+=== PostgreSQL ===
+  database 'NYC Taxi (PostgreSQL)' id=1 (connection OK)
+  dataset 'trips' id=1
+  dataset 'taxi_zones' id=2
+  dataset 'trips_enriched' id=3
+  chart id=1    Total trips [PostgreSQL]
+  ...
+  chart id=8    Trips by pickup zone [PostgreSQL]
+  dashboard id=1  ->  http://localhost:8088/superset/dashboard/nyc-taxi-postgres/
+  exported dashboards/nyc-taxi-postgres.zip
+=== ClickHouse ===
+  ... (same for ClickHouse)
+
+=== Verifying chart queries through /api/v1/chart/<id>/data ===
+  Total trips                                         PostgreSQL: 1 rows, ClickHouse: 1 rows   MATCH
+  Trips per day                                       PostgreSQL: 31 rows, ClickHouse: 31 rows MATCH
+  Trips by hour of day                                PostgreSQL: 24 rows, ClickHouse: 24 rows MATCH
+  Trip distance distribution (1-mile bins, 30 = 30+)  PostgreSQL: 31 rows, ClickHouse: 31 rows MATCH
+  Average fare by pickup borough                      PostgreSQL: 8 rows, ClickHouse: 8 rows   MATCH
+  Tip % by payment type                               PostgreSQL: 6 rows, ClickHouse: 6 rows   MATCH
+  Top 10 pickup zones                                 PostgreSQL: 10 rows, ClickHouse: 10 rows MATCH
+  Trips by pickup zone                                PostgreSQL: 260 rows, ClickHouse: 260 rows MATCH
+
+All 8 charts returned identical data on both backends (3,475,204 trips).
+```
+
+The verification runs every chart's query on both backends (cache bypassed) and
+compares the full result sets. IDs may differ on re-runs: bootstrap deletes and
+rebuilds its own objects each time, so it is safe to run again.
+
+---
+
+## Changing the data size
+
+Two settings in `.env` (or on the command line) control what is loaded:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `START_MONTH` | `2025-01` | first month (YYYY-MM) |
+| `MONTHS` | `1` | number of consecutive months |
+
+```bash
+# full year 2025 (~41M rows, ~10 min to load)
+MONTHS=12 docker compose run --rm tools python scripts/load_data.py
+
+# a different window, e.g. 3 months starting March 2024
+START_MONTH=2024-03 MONTHS=3 docker compose run --rm tools python scripts/load_data.py
+```
+
+You do **not** need to re-run `bootstrap.py` after changing the data: the
+datasets and charts query the same table names. Superset's cache may still hold
+results for the old data for up to 24 h, so either use the dashboard's
+*Refresh dashboard* menu item, run the benchmark (its cold runs refresh the
+cache), or flush it:
+
+```bash
+docker compose exec redis redis-cli -n 2 FLUSHDB    # DB 2 = Superset caches
+```
+
+Available months are listed on the
+[TLC Trip Record Data page](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)
+(files are published with a ~2 month delay).
+
+---
+
+## Running the benchmark
+
+```bash
+docker compose run --rm tools python scripts/benchmark.py              # 5 reps (default)
+docker compose run --rm tools python scripts/benchmark.py --reps 10
+MONTHS=12 docker compose run --rm tools python scripts/benchmark.py    # just sets the label
+```
+
+For every chart on each dashboard the script:
+
+1. runs one **untimed warm-up** query (opens connections, pulls data into the DB's memory),
+2. **cold** × N: `GET /api/v1/chart/<id>/data/?force=true`, which skips Superset's Redis
+   cache, so the SQL goes to the database every time,
+3. **warm** × N: the same request without `force`, answered from Redis
+   (the script checks the response's `is_cached` flag and warns if it is wrong).
+
+Output in `results/`:
+
+| File | Content |
+|---|---|
+| `benchmark_<label>_<timestamp>.csv` | one row per request: `label, timestamp, backend, chart, chart_id, mode, rep, ms, is_cached, rowcount, total_trips` |
+| `summary_<label>_<timestamp>.csv` | per chart/backend/mode: `reps, median_ms, mean_ms, min_ms, max_ms` |
+
+`label` defaults to `months<MONTHS>`, so runs at different data sizes are easy to
+tell apart when you combine CSVs.
+
+Example console output (1 month, 3.48M trips, the run in `results/`):
+
+```
+  Trips per day                                 PostgreSQL  cold   1493.2 ms   warm   112.8 ms
+  Trips per day                                 ClickHouse  cold    245.0 ms   warm   107.8 ms
+  ...
+Sum of median cold times (≈ loading the whole dashboard uncached):
+  PostgreSQL     7036.6 ms   (3,475,204 trips)
+  ClickHouse     2409.0 ms   (3,475,204 trips)
+```
+
+### Interpreting the results
+
+* Times are **end-to-end through Superset** (HTTP + permission checks + SQL
+  generation + DB execution + serialization), measured by the client. The
+  warm (cached) numbers (~110 ms) are effectively Superset's fixed overhead;
+  subtract them to estimate time spent in the database.
+* **"Cold" means Superset's cache is bypassed, not that the database is cold.**
+  Postgres shared buffers, ClickHouse's mark/uncompressed caches and the OS page
+  cache stay warm between reps (that's what the warm-up query is for). To measure
+  truly cold DB reads, restart the DB containers between reps.
+* **Fairness notes.** Postgres was given more memory than its tiny defaults
+  (`shared_buffers=2GB`, `work_mem=64MB`, 4 parallel workers; see
+  `docker-compose.yml`), since ClickHouse uses available memory by default.
+  Neither container has CPU/memory limits; both run on the same host.
+* Postgres can skip the zone join for charts that don't use zone columns
+  (*join elimination*: `LEFT JOIN` on a primary key with no columns used);
+  ClickHouse always performs it. That is part of what is being compared.
+
+---
+
+## What's on the dashboard
+
+Both dashboards are built from the **`trips_enriched`** virtual dataset:
+
+```sql
+SELECT t.pickup_datetime, ..., t.fare_amount, t.tip_amount,
+       CASE t.payment_type WHEN 1 THEN 'Credit card' ... END AS payment_type_name,
+       EXTRACT(HOUR FROM t.pickup_datetime)  AS pickup_hour,
+       LEAST(FLOOR(t.trip_distance), 30)     AS distance_bin_miles,
+       z.borough AS pickup_borough, z.zone AS pickup_zone
+FROM trips t LEFT JOIN taxi_zones z ON z.location_id = t.pu_location_id
+```
+
+The SQL is valid in both dialects, so both dashboards run the same logical query.
+Saved metrics: `trip_count = COUNT(*)`, `avg_fare = AVG(fare_amount)`,
+`tip_pct = 100 * SUM(tip_amount) / NULLIF(SUM(fare_amount), 0)`.
+
+| # | Chart | Type |
+|---|---|---|
+| 1 | Total trips | Big Number (KPI) |
+| 2 | Trips per day | Line (time series, daily grain) |
+| 3 | Trips by hour of day | Bar |
+| 4 | Trip distance distribution (1-mile bins, 30 = 30+) | Bar histogram, binned in the DB |
+| 5 | Average fare by pickup borough | Bar |
+| 6 | Tip % by payment type | Bar |
+| 7 | Top 10 pickup zones | Horizontal bar |
+| 8 | Trips by pickup zone | Table (trips, avg fare, tip % per zone) |
+
+**Native filters:** *Pickup date* (time range) and *Pickup borough* (multi-select).
+Both apply to all 8 charts.
+
+> Why not Superset's "Histogram" chart type? It downloads raw rows and bins them in
+> Python, which would benchmark data transfer rather than the database (and it
+> silently truncates at the row limit). Here the binning happens in SQL over all rows.
+
+> Tip % is only meaningful for credit-card trips: cash tips aren't recorded in the
+> TLC data, so cash shows ≈0%.
+
+---
+
+## Swapping a dashboard to the other backend
+
+The repo already builds one dashboard per backend. If you want to point a single
+dashboard (e.g. one you edited by hand) at the other database instead:
+
+1. *Datasets* → find `trips_enriched` whose database is `NYC Taxi (PostgreSQL)`
+   → click **Edit** (pencil icon).
+2. In the dataset editor click the **lock icon** to unlock the source, change
+   **Database** to `NYC Taxi (ClickHouse)` and **Schema** to `taxi`. The SQL
+   is dialect-neutral, so it doesn't need to change.
+3. *Save*, confirm. Every chart on that dataset (and the borough filter) now queries ClickHouse.
+
+API equivalent: `PUT /api/v1/dataset/<id>` with `{"database_id": <clickhouse db id>, "schema": "taxi"}`.
+
+---
+
+## Re-importing the exported dashboards
+
+`bootstrap.py` writes `dashboards/nyc-taxi-postgres.zip` and
+`dashboards/nyc-taxi-clickhouse.zip` (dashboard + charts + dataset + database
+connection). To restore them into any Superset (with the data loaded):
+
+```bash
+docker compose run --rm tools python scripts/import_dashboards.py
+```
+
+or in the UI: *Dashboards → ⤓ Import* → choose the ZIP → enter the database
+password from `.env` when prompted (exports never contain passwords).
+
+---
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| `docker: command not found` in WSL | Enable Docker Desktop → Settings → Resources → WSL Integration for your distro. |
+| `superset-init` exits with code ≠ 0 | `docker compose logs superset-init`. Usually `.env` is missing or `SUPERSET_SECRET_KEY` is empty. |
+| `KeyError: 'SUPERSET_SECRET_KEY'` | You didn't create `.env` (`cp .env.example .env`). |
+| Superset never becomes healthy / `--wait` times out | `docker compose logs superset`. Give Docker ≥ 8 GB RAM. First boot takes ~80 s. |
+| Port 8088 already in use | Set `SUPERSET_PORT=8089` in `.env`, `docker compose up -d`. (Scripts talk to Superset over the internal network, so they need no change.) |
+| Ports 5433 / 8123 already in use | They're only for optional host access; change or delete those `ports:` lines. |
+| Load script: `HTTP Error 403/404` | That month isn't published yet (≈2-month delay) or the URL changed; check the TLC page. |
+| Load script killed / `exit 137` | Out of memory. Raise Docker's memory or lower `BATCH_ROWS` in `load_data.py`. |
+| A half-downloaded Parquet file | Downloads go to `*.part` and are renamed only when complete; delete `data/*.part` and re-run. |
+| Charts show old numbers after reloading data | Cached results (24 h). `docker compose exec redis redis-cli -n 2 FLUSHDB`, or *Refresh dashboard*. |
+| Chart error "timeout" on 12 months (Postgres) | Web timeout is 300 s (`GUNICORN_TIMEOUT`, `SUPERSET_WEBSERVER_TIMEOUT`). Raise both if needed. |
+| `bootstrap.py`: `401 Unauthorized` | Admin password in `.env` changed after the user was created. Run `docker compose exec superset superset fab reset-password --username admin --password <new>`. |
+| SQL Lab query stays "pending" | The Celery worker isn't running: `docker compose ps superset-worker`, `docker compose logs superset-worker`. |
+| Start completely fresh | `docker compose down -v` (deletes all DB volumes; downloads in `./data` are kept). |
+
+Useful commands:
+
+```bash
+docker compose logs -f superset superset-worker        # follow logs
+docker compose exec taxi-postgres psql -U taxi -d taxi # Postgres shell
+docker compose exec taxi-clickhouse clickhouse-client -u taxi --password taxi_ch_pw -d taxi
+docker compose exec redis redis-cli -n 2 DBSIZE        # number of cached entries
+```
+
+Real problems hit while building this (and their fixes) are in
+[CHALLENGES.md](CHALLENGES.md).
+
+---
+
+## Project structure
+
+```
+CS4411Proj/
+├── docker-compose.yml          # the whole stack (see diagram below)
+├── .env.example                # copy to .env; all passwords/secret key/data size
+├── superset/
+│   ├── Dockerfile              # apache/superset:6.1.0 + psycopg2 + clickhouse-connect
+│   └── superset_config.py      # Redis caches, Celery, async SQL Lab, SECRET_KEY from env
+├── scripts/                    # run with: docker compose run --rm tools python scripts/<name>.py
+│   ├── load_data.py            # download Parquet/CSV -> create schemas -> load PG + CH -> row counts
+│   ├── bootstrap.py            # superset init + REST API: DBs, datasets, charts, dashboards, export, verify
+│   ├── benchmark.py            # time each chart, cold vs warm cache, N reps -> results/*.csv
+│   ├── import_dashboards.py    # re-import dashboards/*.zip
+│   └── superset_api.py         # small REST client (login, CSRF, GET/POST/PUT/DELETE)
+├── dashboards/                 # exported dashboard ZIPs (re-importable)
+├── results/                    # benchmark CSVs
+├── data/                       # downloaded Parquet files (git-ignored)
+├── README.md
+└── CHALLENGES.md               # problems encountered and how they were solved
+```
+
+```
+                    browser  http://localhost:8088
+                               │
+                               ▼
+  ┌──────────────┐    ┌──────────────────┐   cache / queue  ┌───────────────────────┐
+  │ superset-db  │◄───│ superset         │◄────────────────►│ redis                 │
+  │ (metadata,   │    │ web server + API │                  │ 0 Celery broker       │
+  │  Postgres)   │    └────────┬─────────┘                  │ 1 Celery results      │
+  └──────────────┘             │ chart SQL                  │ 2 Superset caches     │
+         ▲                     │                            │ 3 SQL Lab results     │
+         │            ┌────────┴──────────┐                 └──────────▲────────────┘
+         │            ▼                   ▼                            │
+         │   ┌────────────────┐  ┌──────────────────┐     ┌────────────┴──────────┐
+         │   │ taxi-postgres  │  │ taxi-clickhouse  │◄────│ superset-worker       │
+         │   │ trips          │  │ trips (MergeTree)│     │ (Celery: async SQL Lab)│
+         │   │ taxi_zones     │  │ taxi_zones       │     ├───────────────────────┤
+         │   └────────▲───────┘  └────────▲─────────┘     │ superset-beat (sched.)│
+         │            │      load         │               └───────────────────────┘
+         │   ┌────────┴───────────────────┴─────────┐
+         └───│ superset-init (one-shot: db upgrade) │
+             │ tools (one-shot: load_data,          │──── REST API ───► superset
+             │        bootstrap, benchmark)         │
+             └──────────────────────────────────────┘
+```
+
+---
+
+## Versions
+
+| Component | Version | Where pinned |
+|---|---|---|
+| Apache Superset | **6.1.0** (latest stable; 7.0.0 was still RC) | `superset/Dockerfile` |
+| psycopg2-binary | 2.9.9 | `superset/Dockerfile` |
+| clickhouse-connect | 0.15.1 (Superset 6.1.0 requires < 1.0) | `superset/Dockerfile` |
+| Python (in image) | 3.10 | base image |
+| pyarrow / pandas (in image) | 16.1.0 / 2.1.4 | base image |
+| PostgreSQL (taxi data + metadata) | 16.14-alpine | `docker-compose.yml` |
+| ClickHouse | 26.8.36.3-alpine (26.8 LTS) | `docker-compose.yml` |
+| Redis | 7.4.9-alpine | `docker-compose.yml` |
+| Dataset | NYC TLC Yellow Taxi, default 2025-01 | `.env` |
+
+Data source: NYC Taxi & Limousine Commission,
+[TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page).
+Trip files: `https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_YYYY-MM.parquet`;
+zones: `https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv`.

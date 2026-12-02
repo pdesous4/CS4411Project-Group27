@@ -21,6 +21,7 @@ the same for both backends.
 Output:
   results/benchmark_<label>_<timestamp>.csv   one row per request
   results/summary_<label>_<timestamp>.csv     median/mean/min/max per chart+mode
+  results/env_benchmark_<label>_<timestamp>.json  machine + software details
 """
 import argparse
 import csv
@@ -29,9 +30,7 @@ import os
 import statistics
 import time
 
-from superset_api import SupersetClient
-
-DASHBOARDS = {"PostgreSQL": "nyc-taxi-postgres", "ClickHouse": "nyc-taxi-clickhouse"}
+from common import DASHBOARDS, admin_client, capture_environment, dashboard_charts, default_label
 
 
 def time_chart(api, chart_id, force):
@@ -47,26 +46,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--reps", type=int, default=5, help="repetitions per chart per mode")
-    parser.add_argument("--label", default=f"months{os.getenv('MONTHS', '1')}",
+    parser.add_argument("--label", default=default_label(),
                         help="tag stored in the CSV, e.g. the data size (default: months<MONTHS>)")
     args = parser.parse_args()
 
-    api = SupersetClient()
-    api.wait_until_healthy()
-    api.login(os.environ["SUPERSET_ADMIN_USER"], os.environ["SUPERSET_ADMIN_PASSWORD"])
+    api = admin_client()
 
     # Find the charts on each backend's dashboard, matched by name so the two
     # dashboards are compared chart-for-chart.
-    charts = {}
-    for backend, slug in DASHBOARDS.items():
-        for c in api.get(f"/api/v1/dashboard/{slug}/charts")["result"]:
-            name = c["slice_name"].rsplit(" [", 1)[0]  # strip " [PostgreSQL]"
-            charts.setdefault(name, {})[backend] = c["id"]
+    charts = dashboard_charts(api)
     total_trips = {}
 
     stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
     os.makedirs("results", exist_ok=True)
     raw_path = f"results/benchmark_{args.label}_{stamp}.csv"
+    env_path = capture_environment("benchmark", args.label, stamp, {"reps": args.reps})
     rows = []
 
     print(f"Benchmark '{args.label}': {len(charts)} charts x {len(DASHBOARDS)} backends "
@@ -123,7 +117,7 @@ def main():
         total = sum(statistics.median(t) for (c, b, m), t in groups.items()
                     if b == backend and m == "cold")
         print(f"  {backend:<11} {total:>9.1f} ms   ({total_trips.get(backend):,} trips)")
-    print(f"\nWrote {raw_path}\n      {summary_path}")
+    print(f"\nWrote {raw_path}\n      {summary_path}\n      {env_path}")
 
 
 if __name__ == "__main__":

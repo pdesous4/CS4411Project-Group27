@@ -75,6 +75,7 @@ def main():
 
             for mode, force in (("cold", True), ("warm", False)):
                 for rep in range(1, args.reps + 1):
+                    api.ensure_fresh()
                     ms, cached, rowcount, _ = time_chart(api, chart_id, force)
                     rows.append({
                         "label": args.label, "timestamp": stamp, "backend": backend,

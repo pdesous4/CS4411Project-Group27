@@ -1,0 +1,38 @@
+Limit  (cost=564898.69..564898.70 rows=1 width=8) (actual time=1757.279..1767.410 rows=1 loops=1)
+  Output: (count(*))
+  Buffers: shared hit=58289
+  ->  Finalize Aggregate  (cost=564898.69..564898.70 rows=1 width=8) (actual time=1757.277..1767.408 rows=1 loops=1)
+        Output: count(*)
+        Buffers: shared hit=58289
+        ->  Gather  (cost=564898.27..564898.68 rows=4 width=8) (actual time=1757.128..1767.399 rows=5 loops=1)
+              Output: (PARTIAL count(*))
+              Workers Planned: 4
+              Workers Launched: 4
+              Buffers: shared hit=58289
+              ->  Partial Aggregate  (cost=563898.27..563898.28 rows=1 width=8) (actual time=1750.566..1750.567 rows=1 loops=5)
+                    Output: PARTIAL count(*)
+                    Buffers: shared hit=58289
+                    Worker 0:  actual time=1747.548..1747.549 rows=1 loops=1
+                      Buffers: shared hit=11750
+                    Worker 1:  actual time=1749.384..1749.385 rows=1 loops=1
+                      Buffers: shared hit=11422
+                    Worker 2:  actual time=1749.353..1749.354 rows=1 loops=1
+                      Buffers: shared hit=11739
+                    Worker 3:  actual time=1749.944..1749.945 rows=1 loops=1
+                      Buffers: shared hit=11701
+                    ->  Parallel Index Only Scan using idx_trips_pu_location on public.trips t  (cost=0.44..533454.71 rows=12177421 width=0) (actual time=0.073..1038.790 rows=9744478 loops=5)
+                          Output: t.pu_location_id
+                          Heap Fetches: 0
+                          Buffers: shared hit=58289
+                          Worker 0:  actual time=0.125..1032.744 rows=9719139 loops=1
+                            Buffers: shared hit=11750
+                          Worker 1:  actual time=0.052..1036.922 rows=9634327 loops=1
+                            Buffers: shared hit=11422
+                          Worker 2:  actual time=0.060..1031.965 rows=9834300 loops=1
+                            Buffers: shared hit=11739
+                          Worker 3:  actual time=0.073..1031.640 rows=9789941 loops=1
+                            Buffers: shared hit=11701
+Planning:
+  Buffers: shared hit=178
+Planning Time: 2.358 ms
+Execution Time: 1767.546 ms

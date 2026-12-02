@@ -140,6 +140,7 @@ def main():
                 order = list(modes)
                 rng.shuffle(order)
                 for mode in order:
+                    api.ensure_fresh()
                     rows.append({"label": args.label, "timestamp": stamp, "backend": backend,
                                  "query": name, "mode": mode, "rep": rep, **modes[mode]()})
             med = {m: stats([r["total_ms"] for r in rows if r["query"] == name

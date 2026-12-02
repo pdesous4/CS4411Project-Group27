@@ -34,6 +34,8 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import requests
+
 from common import (BACKENDS, admin_client, capture_environment, chart_sql, close, connect,
                     dashboard_charts, default_label, results_path, run_sql, stats, timestamp,
                     write_csv)
@@ -70,17 +72,24 @@ class DirectRunner:
 
 
 def one_request(mode, api, runner, chart):
-    t0 = time.perf_counter()
-    try:
-        if mode == "direct":
-            runner.run(chart["sql"])
-        else:
-            params = {"force": "true"} if mode == "api_cold" else {}
-            api.get(f"/api/v1/chart/{chart['id']}/data/", params=params, timeout=TIMEOUT)
-        err = ""
-    except Exception as e:
-        err = str(e)[:200]
-    return t0, time.perf_counter(), err
+    params = {"force": "true"} if mode == "api_cold" else {}
+    for attempt in (1, 2):
+        t0 = time.perf_counter()
+        try:
+            if mode == "direct":
+                runner.run(chart["sql"])
+            else:
+                api.get(f"/api/v1/chart/{chart['id']}/data/", params=params, timeout=TIMEOUT)
+            err = ""
+        except requests.ConnectionError as e:
+            # A kept-alive connection closed by the server just as we reused it
+            # (gunicorn's keep-alive is 2 s). Browsers retry these; so do we.
+            err = str(e)[:200]
+            if attempt == 1:
+                continue
+        except Exception as e:  # e.g. HTTP 500 when Superset runs out of connections
+            err = str(e)[:200]
+        return t0, time.perf_counter(), err
 
 
 def user_loop(user, mode, backend, charts, loads, parallel, start_evt, runner, out, lock):
@@ -88,6 +97,8 @@ def user_loop(user, mode, backend, charts, loads, parallel, start_evt, runner, o
     start_evt.wait()
     with ThreadPoolExecutor(max_workers=parallel) as pool:
         for load in range(1, loads + 1):
+            if api:
+                api.ensure_fresh()
             t_load = time.perf_counter()
             futures = {c["name"]: pool.submit(one_request, mode, api, runner, c) for c in charts}
             results = {n: f.result() for n, f in futures.items()}

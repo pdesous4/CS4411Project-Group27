@@ -89,6 +89,7 @@ def main():
                 order = list(methods)
                 rng.shuffle(order)
                 for method in order:
+                    api.ensure_fresh()
                     ms, rowcount = methods[method]()
                     rows.append({"label": args.label, "timestamp": stamp, "backend": backend,
                                  "chart": name, "chart_id": chart_id, "method": method,

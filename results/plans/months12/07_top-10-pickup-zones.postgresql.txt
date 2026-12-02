@@ -1,0 +1,103 @@
+Limit  (cost=627979.94..627979.97 rows=10 width=24) (actual time=6273.435..6285.013 rows=10 loops=1)
+  Output: z.zone, (count(*))
+  Buffers: shared hit=58364
+  ->  Sort  (cost=627979.94..627980.60 rows=262 width=24) (actual time=6273.433..6285.009 rows=10 loops=1)
+        Output: z.zone, (count(*))
+        Sort Key: (count(*)) DESC
+        Sort Method: top-N heapsort  Memory: 26kB
+        Buffers: shared hit=58364
+        ->  Finalize GroupAggregate  (cost=627840.94..627974.28 rows=262 width=24) (actual time=6272.531..6284.900 rows=261 loops=1)
+              Output: z.zone, count(*)
+              Group Key: z.zone
+              Buffers: shared hit=58361
+              ->  Gather Merge  (cost=627840.94..627966.42 rows=1048 width=24) (actual time=6272.469..6284.572 rows=1124 loops=1)
+                    Output: z.zone, (PARTIAL count(*))
+                    Workers Planned: 4
+                    Workers Launched: 4
+                    Buffers: shared hit=58361
+                    ->  Sort  (cost=626840.88..626841.54 rows=262 width=24) (actual time=6262.095..6262.110 rows=225 loops=5)
+                          Output: z.zone, (PARTIAL count(*))
+                          Sort Key: z.zone
+                          Sort Method: quicksort  Memory: 36kB
+                          Buffers: shared hit=58361
+                          Worker 0:  actual time=6259.669..6259.682 rows=224 loops=1
+                            Sort Method: quicksort  Memory: 36kB
+                            Buffers: shared hit=11978
+                          Worker 1:  actual time=6259.572..6259.583 rows=224 loops=1
+                            Sort Method: quicksort  Memory: 36kB
+                            Buffers: shared hit=11374
+                          Worker 2:  actual time=6259.824..6259.842 rows=228 loops=1
+                            Sort Method: quicksort  Memory: 36kB
+                            Buffers: shared hit=11900
+                          Worker 3:  actual time=6259.631..6259.644 rows=224 loops=1
+                            Sort Method: quicksort  Memory: 36kB
+                            Buffers: shared hit=11433
+                          ->  Partial HashAggregate  (cost=626827.74..626830.36 rows=262 width=24) (actual time=6261.670..6261.716 rows=225 loops=5)
+                                Output: z.zone, PARTIAL count(*)
+                                Group Key: z.zone
+                                Batches: 1  Memory Usage: 61kB
+                                Buffers: shared hit=58329
+                                Worker 0:  actual time=6259.213..6259.252 rows=224 loops=1
+                                  Batches: 1  Memory Usage: 61kB
+                                  Buffers: shared hit=11970
+                                Worker 1:  actual time=6259.133..6259.174 rows=224 loops=1
+                                  Batches: 1  Memory Usage: 61kB
+                                  Buffers: shared hit=11366
+                                Worker 2:  actual time=6259.345..6259.385 rows=228 loops=1
+                                  Batches: 1  Memory Usage: 61kB
+                                  Buffers: shared hit=11892
+                                Worker 3:  actual time=6259.176..6259.232 rows=224 loops=1
+                                  Batches: 1  Memory Usage: 61kB
+                                  Buffers: shared hit=11425
+                                ->  Hash Left Join  (cost=9.40..565940.63 rows=12177421 width=16) (actual time=0.469..3451.638 rows=9744478 loops=5)
+                                      Output: z.zone
+                                      Inner Unique: true
+                                      Hash Cond: (t.pu_location_id = z.location_id)
+                                      Buffers: shared hit=58329
+                                      Worker 0:  actual time=0.477..3463.306 rows=10093652 loops=1
+                                        Buffers: shared hit=11970
+                                      Worker 1:  actual time=0.582..3454.704 rows=9487052 loops=1
+                                        Buffers: shared hit=11366
+                                      Worker 2:  actual time=0.613..3460.200 rows=9793862 loops=1
+                                        Buffers: shared hit=11892
+                                      Worker 3:  actual time=0.527..3452.603 rows=9595766 loops=1
+                                        Buffers: shared hit=11425
+                                      ->  Parallel Index Only Scan using idx_trips_pu_location on public.trips t  (cost=0.44..533454.71 rows=12177421 width=2) (actual time=0.063..1239.361 rows=9744478 loops=5)
+                                            Output: t.pu_location_id
+                                            Heap Fetches: 0
+                                            Buffers: shared hit=58258
+                                            Worker 0:  actual time=0.041..1252.843 rows=10093652 loops=1
+                                              Buffers: shared hit=11953
+                                            Worker 1:  actual time=0.137..1248.702 rows=9487052 loops=1
+                                              Buffers: shared hit=11349
+                                            Worker 2:  actual time=0.057..1249.475 rows=9793862 loops=1
+                                              Buffers: shared hit=11875
+                                            Worker 3:  actual time=0.064..1246.210 rows=9595766 loops=1
+                                              Buffers: shared hit=11408
+                                      ->  Hash  (cost=5.65..5.65 rows=265 width=18) (actual time=0.211..0.211 rows=265 loops=5)
+                                            Output: z.zone, z.location_id
+                                            Buckets: 1024  Batches: 1  Memory Usage: 22kB
+                                            Buffers: shared hit=15
+                                            Worker 0:  actual time=0.254..0.255 rows=265 loops=1
+                                              Buffers: shared hit=3
+                                            Worker 1:  actual time=0.255..0.255 rows=265 loops=1
+                                              Buffers: shared hit=3
+                                            Worker 2:  actual time=0.225..0.226 rows=265 loops=1
+                                              Buffers: shared hit=3
+                                            Worker 3:  actual time=0.205..0.205 rows=265 loops=1
+                                              Buffers: shared hit=3
+                                            ->  Seq Scan on public.taxi_zones z  (cost=0.00..5.65 rows=265 width=18) (actual time=0.044..0.112 rows=265 loops=5)
+                                                  Output: z.zone, z.location_id
+                                                  Buffers: shared hit=15
+                                                  Worker 0:  actual time=0.042..0.144 rows=265 loops=1
+                                                    Buffers: shared hit=3
+                                                  Worker 1:  actual time=0.061..0.144 rows=265 loops=1
+                                                    Buffers: shared hit=3
+                                                  Worker 2:  actual time=0.052..0.117 rows=265 loops=1
+                                                    Buffers: shared hit=3
+                                                  Worker 3:  actual time=0.054..0.108 rows=265 loops=1
+                                                    Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=25
+Planning Time: 0.758 ms
+Execution Time: 6285.231 ms

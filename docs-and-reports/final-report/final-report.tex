@@ -10,9 +10,13 @@
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{upquote}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit}
 \usepackage[colorlinks, linkcolor=black, anchorcolor=black, citecolor=black, urlcolor=blue]{hyperref}
 \setlength{\parskip}{0.5em}
 \graphicspath{{figures/}}
+\setlength{\emergencystretch}{2em}  % avoid lines running into the margin
 
 % Red markers for unfinished parts. Search for "TODO" before submitting.
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
@@ -28,18 +32,24 @@ Patrick DeSousa (251225522)\\
 \todo{Member 2 name} (\todo{student number})\\
 \todo{Member 3 name} (\todo{student number})\\
 \todo{Member 4 name} (\todo{student number})}
-\date{\todo{submission date}}
+\date{December 6, 2026}
 
 \begin{document}
 \maketitle
 \thispagestyle{empty}
 
 \begin{abstract}
-\todo{Write last, about 150 words: what Superset is; that it stores no analytical data;
-our deployment (Superset 6.1.0, Redis, Celery, PostgreSQL 16, ClickHouse 26.8, NYC taxi data
-at 3.5M/11.2M/48.7M rows); the headline numbers: Superset's fixed overhead per chart
-(about \todo{X} ms), what fraction of dashboard time that is on each backend, the cache
-speed-up, the cost of async execution, and the main lesson.}
+Apache Superset is an open-source business intelligence platform that stores no analytical
+data and has no query engine: it turns each chart into SQL for an external database. We
+analyze its architecture and features and measure what it adds on top of the database. Our
+deployment runs Superset 6.1.0 with Redis caching and Celery workers in front of PostgreSQL~16
+(a row store) and ClickHouse~26.8 (a column store), both loaded with the same NYC taxi data at
+3.5, 11.2 and 48.7 million trips. Superset adds a nearly fixed 200--300\,ms per chart, about
+2\,s for an eight-chart dashboard, regardless of data size. At 48.7 million trips that is 4\%
+of the dashboard time on PostgreSQL but 33\% on ClickHouse, and 78\% on ClickHouse at the
+smallest size. The Redis cache serves the dashboard in about 0.9\,s, 59$\times$ faster than
+uncached on PostgreSQL and 6$\times$ on ClickHouse. Asynchronous execution through Celery
+costs 140--260\,ms per query. The faster the database, the more the BI layer itself matters.
 \end{abstract}
 
 \newpage
@@ -98,10 +108,30 @@ layout~\cite{superset}.
 
 \begin{figure}[ht]
   \centering
-  % \includegraphics[width=\textwidth]{architecture.pdf}
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{3em}\todo{architecture diagram: browser,
-  web server, metadata DB, Redis (4 logical DBs), Celery worker + beat, PostgreSQL,
-  ClickHouse. The ASCII version in README.md ``Project structure'' is the starting point.}\vspace{3em}}}
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+                  minimum height=1.0cm, inner sep=4pt},
+      arr/.style={-{Stealth[length=2mm]}, thick},
+      lab/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+    \node[box] (browser) at (0,0) {Browser\\(React front end)};
+    \node[box] (web) at (0,-2) {Superset web server\\(Flask + gunicorn,\\REST API)};
+    \node[box] (meta) at (-4.6,-2) {Metadata DB\\(PostgreSQL)};
+    \node[box, align=left] (redis) at (4.6,-2)
+          {\textbf{Redis}\\0 Celery broker\\1 Celery results\\2 Superset caches\\3 SQL Lab results};
+    \node[box] (pg) at (-2.6,-4.8) {PostgreSQL 16\\trips, taxi\_zones};
+    \node[box] (ch) at (0.9,-4.8) {ClickHouse 26.8\\trips, taxi\_zones};
+    \node[box] (worker) at (4.6,-4.8) {Celery worker\\(async SQL Lab)};
+    \node[box] (beat) at (4.6,-6.3) {Celery beat\\(scheduler)};
+    \draw[arr, <->] (browser) -- node[lab, right] {HTTP / JSON} (web);
+    \draw[arr, <->] (web) -- node[lab, above] {ORM} (meta);
+    \draw[arr, <->] (web) -- node[lab, above] {cache, queue} (redis);
+    \draw[arr] (web) -- node[lab, left] {chart SQL} (pg);
+    \draw[arr] (web) -- (ch);
+    \draw[arr, <->] (redis) -- node[lab, right] {tasks} (worker);
+    \draw[arr] (worker) -- (ch);
+    \draw[arr] (worker.south west) ++(0.3,0) |- ++(0,-0.4) -| node[lab, pos=0.25, below] {async SQL (both databases)} (pg.south);
+    \draw[arr] (beat.east) -- ++(0.5,0) |- (redis.east);
+  \end{tikzpicture}
   \caption{Components of our Superset deployment and the paths between them.}
   \label{fig:arch}
 \end{figure}
@@ -159,24 +189,37 @@ through the following steps:
         JSON for the browser, which draws the chart with ECharts or another plugin.
 \end{enumerate}
 
-Steps 1--4 and 6--7 are the work Superset adds on top of the database; Experiment E1
+Steps 1--4, 6 and 7 are the work Superset adds on top of the database; Experiment E1
 measures their cost.
 
-\todo{Optional: a sequence diagram of these steps; mention where GLOBAL\_ASYNC\_QUERIES
-would change the flow (chart queries handed to Celery, results pushed back to the browser).}
+In our deployment all seven steps run inside a web server thread, which is why dashboard
+charts are synchronous even though SQL Lab can be asynchronous. Superset's
+\texttt{GLOBAL\_ASYNC\_QUERIES} feature flag (not enabled here) changes steps 4--7 for
+dashboards: the web server answers immediately with a job id, the query runs on a Celery
+worker, and the browser is told that the result is ready (by polling or a WebSocket) and then
+fetches it from the cache. This frees web server threads at the cost of the queueing overhead
+measured in Section~\ref{sec:async} for SQL Lab.
 
 % =====================================================================
 \section{Features and How They Work}
 \label{sec:features}
 % =====================================================================
 
-\todo{Member 3: expand each subsection to 1--3 paragraphs with screenshots. Items marked
-``demonstrated'' are set up and checked automatically by scripts/bootstrap.py.}
+This section describes how Superset's main features work. Items marked ``demonstrated'' are
+set up and checked automatically by \texttt{scripts/bootstrap.py}; the rest are described from
+the documentation and source code~\cite{superset, supersetrepo}.
 
 \subsection{SQL Lab}
 A browser-based SQL editor with schema browser, query history and saved queries. Queries run
 either synchronously in the web server or asynchronously on a Celery worker
 (Section~\ref{sec:async}). Results can be explored as a chart directly.
+
+Each query is recorded in the metadata database with its SQL, state, timings and the user who
+ran it, which is what the query history shows and what our Experiment~E3 reads to split
+asynchronous time into queueing and execution. Superset applies a row limit to SQL Lab results
+(the engine spec decides whether that is a \texttt{LIMIT} clause or a driver-side fetch limit)
+and can be configured to allow only \texttt{SELECT} statements per database, so SQL Lab can be
+opened to analysts without granting write access.
 
 \subsection{Datasets, metrics and virtual datasets}
 A \emph{physical} dataset maps to a table; a \emph{virtual} dataset is a saved SQL query that
@@ -185,14 +228,32 @@ temporal, display names) and reusable \emph{saved metrics} (for example
 \texttt{tip\_pct = 100.0 * SUM(tip\_amount) / NULLIF(SUM(fare\_amount), 0)}). All our charts use
 one virtual dataset written in the subset of SQL that both PostgreSQL and ClickHouse accept.
 
+Because a virtual dataset is inlined as a subquery, the database's optimizer sees the whole
+statement and can still push filters down or remove unneeded joins
+(Section~\ref{sec:res-sql}). Superset itself never materializes the dataset; the trade-off is
+that an expensive virtual dataset is re-executed for every chart that uses it unless the result
+is cached.
+
 \subsection{Charts and dashboards}
 A chart stores two JSON documents: \texttt{params} (the form the user filled in, used to draw
 the chart) and \texttt{query\_context} (the query specification sent to the data API).
 Dashboards store a layout tree and their filter configuration.
 
+The two documents can drift apart: \texttt{params} is what the Explore view and the dashboard
+use, while \texttt{query\_context} is what the chart-data API runs. Charts saved in the UI get
+both; charts created through the REST API get only what the client sends, which we had to work
+around (Section~\ref{sec:challenges}). Rendering is entirely client-side: the server returns
+rows as JSON and a visualization plugin (mostly Apache ECharts) draws them.
+
 \subsection{Native filters}
 Dashboard-level filters (our date range and borough filters) that add conditions to the
 query of every chart in their scope. Their values are stored in Redis.
+
+A filter's selected value becomes part of each chart's query object, and therefore part of its
+cache key: every distinct filter value produces separate cache entries. Filter options
+themselves (the list of boroughs) are fetched with their own query against the dataset. A
+dashboard's current filter state is kept in Redis under a short key so that it can be shared as
+a URL without putting the whole state in the link.
 
 \subsection{Jinja templating (demonstrated)}
 With the \texttt{ENABLE\_TEMPLATE\_PROCESSING} feature flag, SQL in SQL Lab and virtual datasets
@@ -208,6 +269,12 @@ Superset has separate caches for chart data, metadata, filter state and Explore 
 we store all of them in Redis. Chart results are cached by query, so two users with the same
 filters share an entry, while users with different RLS rules do not.
 
+Entries expire after a configurable timeout (per database, dataset or chart) and can be
+bypassed with \texttt{force=true}, which is the ``refresh'' action in the UI and the ``cold''
+condition in our experiments. Superset does not invalidate the cache when the underlying data
+changes; a team must either choose timeouts that match how often data is loaded or warm the
+cache from Celery after each load. Experiment~E2 measures the effect.
+
 \subsection{Asynchronous queries (demonstrated)}
 \label{sec:async}
 When a database allows async execution, SQL Lab sends the query to Celery: the web server
@@ -219,7 +286,9 @@ queries from tying up web server threads and from hitting HTTP timeouts.
 \subsection{Alerts and reports}
 Celery beat checks every minute for scheduled alerts (a SQL condition) and reports (a
 dashboard or chart sent by e-mail or Slack). Rendering screenshots needs a headless browser
-in the worker, which our deployment does not include. \todo{decide: describe only, or add?}
+in the worker, which our deployment does not include. Alerts and reports are therefore
+described here but not demonstrated; they reuse the same Celery and Redis infrastructure as
+asynchronous queries, adding only the scheduler and a screenshot step.
 
 \subsection{Security: roles and row-level security (demonstrated)}
 Superset uses Flask-AppBuilder's role-based access control: built-in roles (Admin, Alpha,
@@ -248,9 +317,11 @@ clauses. Not enabled in our deployment.
 % =====================================================================
 
 \subsection{Deployment}
-Docker Compose runs eight services with every image and driver version pinned
+Docker Compose runs seven long-running services with every image and driver version pinned
 (Table~\ref{tab:env}): the Superset web server, Celery worker (4 processes) and beat, Redis, a
-PostgreSQL metadata database, and the two analytical databases. PostgreSQL was given more
+PostgreSQL metadata database, and the two analytical databases. A one-shot
+\texttt{superset-init} service prepares the metadata database, and a \texttt{tools} container
+runs the loading, setup and benchmark scripts. PostgreSQL was given more
 memory than its very small defaults (\texttt{shared\_buffers} 2\,GB, \texttt{work\_mem}
 64\,MB, 4 parallel workers per query) because ClickHouse uses available memory by default.
 
@@ -283,9 +354,11 @@ counts and several checksums match between the two databases. We test three size
   \centering
   \caption{Data sizes tested.}
   \label{tab:sizes}
+  \small
   \begin{tabular}{llrrr}
     \toprule
-    Size & Months & Trips & PostgreSQL size & ClickHouse size (compressed) \\
+    & & & PostgreSQL & ClickHouse size \\
+    Size & Months & Trips & size & compressed (raw) \\
     \midrule
     S & 2025-01 & 3,475,204 & 0.68\,GB & 0.11\,GB (0.37\,GB raw) \\
     M & 2025-01 to 2025-03 & 11,197,940 & 2.2\,GB & 0.36\,GB (1.2\,GB raw) \\
@@ -363,11 +436,12 @@ PostgreSQL and 6$\times$ faster on ClickHouse.
   \caption{Whole dashboard (sum of the eight chart medians). API = through Superset, cache
   bypassed; DB = same SQL directly; cached = served from Redis.}
   \label{tab:overhead}
+  \small
   \begin{tabular}{llrrrrr}
     \toprule
     Size & Backend & API (s) & DB (s) & Overhead (s) & Overhead & Cached (ms) \\
     \midrule
-    \input{figures/tab_overhead.tex}
+    \csname @@input\endcsname figures/tab_overhead.tex 
     \bottomrule
   \end{tabular}
 \end{table}
@@ -427,12 +501,13 @@ worst case at every size.
 \subsection{Asynchronous execution through Celery (E3)}
 
 Running a query through Celery instead of in the web server added a median of 139\,ms per
-query on ClickHouse and 257\,ms on PostgreSQL (Figure~\ref{fig:async}). Superset's own
+query on ClickHouse and 257\,ms on PostgreSQL at size L (Figure~\ref{fig:async}). Superset's own
 timestamps show where part of this goes: the web server answers ``pending'' after about
 94\,ms, and the task waits about 55\,ms in the Redis queue before a worker starts it. The
 rest is writing the result to Redis and the client fetching it. For ClickHouse queries of
-300--800\,ms this is 15--40\% extra; for PostgreSQL queries of 5--14\,s it is a few percent
-and sometimes lost in the noise (one query was faster async). The benefit of async execution
+0.3--1.5\,s this is 11--41\% extra; for PostgreSQL queries of 1.2--14\,s it is 2--10\%
+and sometimes lost in the noise (one query was faster async). At sizes S and M the extra time
+was similar or smaller (70--164\,ms median). The benefit of async execution
 is therefore not speed but robustness: long queries no longer occupy a web server thread or
 risk the HTTP timeout.
 
@@ -466,8 +541,19 @@ unchanged. Table~\ref{tab:explain} summarizes how each database executed the gen
 PostgreSQL removed the \texttt{LEFT JOIN} to the zone table for the five charts that use no
 zone column (\emph{join elimination}, possible because the join key is the zone table's
 primary key), and used 4 parallel workers for every chart. ClickHouse read between 97\,MB and
-974\,MB per chart: only the columns the query needs. \todo{Member 2: one sentence per
-interesting plan, e.g.\ the index-only scan for Total trips.}
+974\,MB per chart: only the columns the query needs.
+
+Two PostgreSQL plans avoid the table entirely. ``Total trips'' is answered by a parallel
+\emph{index-only scan} of one of the trips indexes (58,000 pages, all in shared buffers,
+1.6\,s), and ``Top 10 pickup zones'' uses an index-only scan on the pickup-zone index before
+joining to the zone table (6.5\,s). Every other chart is a parallel sequential scan that reads
+about 958,000 8\,kB pages (7.8\,GB) per query, almost all of them from outside
+PostgreSQL's 2\,GB buffer pool; their times (4.7--14\,s) follow the per-row work, with ``Trips
+by hour of day'' slowest because \texttt{EXTRACT(HOUR ...)} is evaluated for all 48.7 million
+rows before grouping. In ClickHouse every chart scans all 48.7 million rows too, but the bytes
+read depend only on which columns appear: 97\,MB for the zone chart (one 2-byte column),
+292\,MB for the time-based charts and up to 974\,MB for tip percentage, which needs the fare,
+tip and payment columns.
 
 \begin{table}[ht]
   \centering
@@ -475,11 +561,12 @@ interesting plan, e.g.\ the index-only scan for Total trips.}
   whether the zone join was eliminated; ClickHouse duration and data read
   (\texttt{system.query\_log}).}
   \label{tab:explain}
+  \small
   \begin{tabular}{lcrrr}
     \toprule
     Chart & PG join removed & PG exec (s) & CH exec (s) & CH read (MB) \\
     \midrule
-    \input{figures/tab_explain.tex}
+    \csname @@input\endcsname figures/tab_explain.tex 
     \bottomrule
   \end{tabular}
 \end{table}
@@ -494,14 +581,20 @@ ClickHouse), so the time per load grows roughly linearly with users. Cached load
 down, from 0.4--0.5\,s for one user to about 3\,s for eight, although no database is involved:
 this is the capacity of Superset's two web server processes.
 
-At 8 users, 24 of 128 uncached PostgreSQL requests failed with HTTP~500 after exactly 30\,s.
+At 8 users, 24 of 128 uncached PostgreSQL requests failed with HTTP~500 after 30--85\,s.
 The Superset log shows \texttt{QueuePool limit of size 5 overflow 10 reached}: each request
 thread holds a connection to Superset's \emph{metadata} database while its chart query runs,
 and each web server process has 15 such connections for 20 threads. When chart queries take
-minutes, threads wait for a connection, time out and fail. Direct SQL at the same load had no
+minutes, threads wait for a connection, give up after the pool's 30\,s timeout and fail. Direct SQL at the same load had no
 errors, and ClickHouse queries finish quickly enough that the pool never ran out. This is a
 Superset configuration limit (\texttt{SQLALCHEMY\_ENGINE\_OPTIONS}) that only appears with a
-slow backend. In the S and M runs, where PostgreSQL's chart queries are shorter, no request failed at any level. \todo{Optional follow-up: rerun 8 users with a larger pool to confirm.}
+slow backend. In the S and M runs, where PostgreSQL's chart queries are shorter, no request
+failed at any level. Separately, 3 of 128 cached requests at 8 users (2 on PostgreSQL, 1 on
+ClickHouse) were dropped with a connection reset, most likely because the two web server
+processes were saturated; no database is involved in those requests. We did not rerun the
+test with a larger pool; doing so would confirm the
+diagnosis, but it would also only move the limit, since more threads would then wait on the
+same overloaded database.
 
 \begin{figure}[ht]
   \centering
@@ -516,20 +609,43 @@ slow backend. In the S and M runs, where PostgreSQL's chart queries are shorter,
 \label{sec:discussion}
 % =====================================================================
 
-\todo{Link results to course concepts, one paragraph each:}
-\begin{itemize}
-  \item \todo{Row vs.\ column storage: ClickHouse reads only the referenced columns
-        (bytes read from E4); PostgreSQL reads whole rows (9.3\,GB vs 1.6\,GB on disk).
-        \cite{abadi2008, cstore2005}}
-  \item \todo{Compression: 5.6\,GB $\to$ 1.6\,GB in ClickHouse.}
-  \item \todo{Vectorized execution and the ``Trips by hour'' worst case (26$\times$):
-        computing EXTRACT(HOUR) for every row. \cite{monetdbx100, clickhouse}}
-  \item \todo{Indexes and query plans: index-only scan for COUNT(*), sequential scans
-        elsewhere, join elimination, parallel workers.}
-  \item \todo{The main point: Superset's cost is roughly fixed per request, so the faster the
-        database, the larger Superset's share. With a column store, the BI layer, not the
-        database, becomes a large part of what the user waits for; caching hides both.}
-\end{itemize}
+\paragraph{Row versus column storage.} Every dashboard chart is an aggregate over a few of
+the trips table's columns, the workload column stores were designed
+for~\cite{cstore2005, abadi2008}. PostgreSQL stores whole rows in 8\,kB pages, so a sequential
+scan reads about 7.8\,GB per chart whichever columns the query uses. ClickHouse stores each
+column separately and read 0.1--1.0\,GB per chart (Table~\ref{tab:explain}), between 8 and
+27 times less for the charts PostgreSQL answered with a sequential scan. Since the queries are
+scans, the amount of data read largely explains the 10--93$\times$ difference in database execution time.
+
+\paragraph{Compression.} Storing a column's values together makes them similar and therefore
+compressible: ClickHouse keeps 5.6\,GB of uncompressed column data in 1.6\,GB on disk, while
+the same table in PostgreSQL takes 9.3\,GB including indexes. Compression multiplies the
+benefit of reading fewer columns, and at size L ClickHouse's whole table fits comfortably in
+memory while PostgreSQL's does not fit in its buffer pool.
+
+\paragraph{Vectorized execution.} ``Trips by hour of day'' shows the difference in execution
+models most clearly. Both systems must compute the hour of 48.7 million timestamps, but
+PostgreSQL evaluates the expression one tuple at a time through its iterator model, while
+ClickHouse processes blocks of thousands of values with tight loops over arrays, in the style
+of MonetDB/X100~\cite{monetdbx100, clickhouse}. The database-only gap for this chart is
+93$\times$ (13.9\,s against 0.15\,s); through Superset it shrinks to 28$\times$, because
+Superset's fixed overhead is added to both.
+
+\paragraph{Indexes and query plans.} PostgreSQL's optimizer still matters. It used index-only
+scans where an index covered the query (``Total trips'', ``Top 10 pickup zones''), removed the
+\texttt{LEFT JOIN} to the zone table when no zone column was used (join elimination, valid
+because the join key is unique), and split every scan across 4 parallel workers. These made
+PostgreSQL usable at size~L, but for full-table aggregates no B-tree index can replace reading
+the data, so a row store's best plan remains a scan of every row.
+
+\paragraph{What Superset adds.} The main finding is about the BI layer rather than the
+databases. Superset's cost is roughly fixed per request, about 200--300\,ms per chart, and
+does not grow with the data. Its share of the user's wait therefore depends on the database:
+negligible behind a slow row store (4\% at L), but a third or more behind a fast column store
+(33--78\%). Once the database is fast, further database tuning has little effect, and the
+remaining levers are in Superset: its cache (which hides both costs), the number of web server
+processes (which limited cached throughput under load), and connection pool settings (which
+caused failures behind the slow backend).
 
 % =====================================================================
 \section{Limitations}
@@ -545,22 +661,58 @@ slow backend. In the S and M runs, where PostgreSQL's chart queries are shorter,
         selective queries where PostgreSQL's indexes help more.
   \item PostgreSQL received tuned memory settings; ClickHouse ran with defaults. Neither
         container had CPU or memory limits.
-  \item \todo{anything found during the experiments}
+  \item Each condition was repeated 10 times on a laptop whose clock speed varies with
+        temperature. The S run, done last, shows higher fixed costs than the other sizes,
+        so absolute overheads carry an uncertainty of a few hundred milliseconds.
+  \item PostgreSQL's 2\,GB buffer pool is smaller than the table at size L, so its sequential
+        scans read from the operating system's page cache rather than shared buffers; a
+        larger buffer pool or a server with more memory could narrow the gap somewhat.
+  \item Superset's web server ran with only 2 gunicorn processes and default metadata
+        connection pool settings. The concurrency results (E5), including the PostgreSQL
+        failures at 8 users, reflect that configuration rather than Superset's limits.
+  \item Experiment~E3 measures asynchronous execution in SQL Lab only; dashboard charts ran
+        synchronously because \texttt{GLOBAL\_ASYNC\_QUERIES} was not enabled.
 \end{itemize}
 
 % =====================================================================
 \section{Implementation Challenges}
+\label{sec:challenges}
 % =====================================================================
-\todo{Condense CHALLENGES.md to the five most instructive items, for example: Superset 6.1.0
-rejecting the newest ClickHouse driver; the lean image having no drivers and no pip; charts
-created through the API lacking a query\_context; NULL ordering and floating-point
-differences making identical queries look different; exported dashboards lacking passwords.}
+The repository's \texttt{CHALLENGES.md} records fifteen problems we met; these five taught us
+the most about Superset.
+
+\begin{enumerate}
+  \item \textbf{Driver versions.} The newest \texttt{clickhouse-connect} (1.11.0) is rejected
+        by Superset 6.1.0, whose dependency file requires a version below 1.0. We pinned
+        0.15.1 and took every driver version from Superset's own \texttt{pyproject.toml}
+        rather than from ``latest''.
+  \item \textbf{The lean image.} Since version 4.1 the official image ships with no database
+        drivers, and since 5.x its packages live in a \texttt{uv}-managed virtual environment
+        that has no \texttt{pip}. Our Dockerfile installs the drivers with
+        \texttt{uv pip install --python /app/.venv/bin/python}.
+  \item \textbf{Charts created through the API have no query context.} The UI saves both
+        \texttt{params} and \texttt{query\_context}; the REST API saves only what it is sent,
+        and a chart without a \texttt{query\_context} cannot be run through the chart-data
+        API. Our bootstrap script builds both from one chart definition so that the dashboard
+        and the benchmark run the same query.
+  \item \textbf{Identical queries that looked different.} Our first cross-backend check
+        reported mismatches that were not errors: PostgreSQL sorts \texttt{NULL}s first in
+        descending order and ClickHouse last, queries without \texttt{ORDER BY} returned rows
+        in different orders, and floating-point averages differed in the last digits because
+        the engines add in different orders. Results are now compared as sorted sets rounded
+        to six decimals, and all eight charts match.
+  \item \textbf{Exported dashboards have no passwords.} Superset masks database passwords in
+        exported ZIP files, so an import creates connections that cannot log in. Our import
+        script supplies the passwords in the API's \texttt{passwords} field, keyed by the
+        file's path \emph{relative to the export folder}; using the full path inside the ZIP
+        produced an HTTP 500.
+\end{enumerate}
 
 % =====================================================================
 \section{Reproducibility}
 \label{sec:repro}
 % =====================================================================
-The repository (\todo{URL}) rebuilds the study from scratch:
+The repository (\url{https://github.com/pdesous4/CS4411Project-Group27}) rebuilds the study from scratch:
 \begin{lstlisting}
 cp .env.example .env              # set SUPERSET_SECRET_KEY
 docker compose up -d --build --wait
@@ -575,8 +727,15 @@ and every result file has a matching JSON file with the machine and software det
 % =====================================================================
 \section{Conclusion}
 % =====================================================================
-\todo{Three to five sentences answering: what does Superset add, when does it matter, and
-what should a team choosing a backend for Superset take away?}
+Superset adds a security, caching and visualization layer to any SQL database at a cost of
+roughly 200--300\,ms per chart that does not grow with the data. Behind a row store such as
+PostgreSQL that cost disappears in multi-second scans, but behind a column store such as
+ClickHouse it becomes a third or more of what the user waits for. A team choosing a backend
+for Superset should expect a column store to give the largest gain for dashboard-style
+aggregates (up to 28$\times$ per chart here), and should then turn to Superset's own settings
+(cache timeouts, web server processes and connection pools) rather than the database for
+further improvements. For dashboards whose data changes rarely, the Redis cache matters more
+than either choice.
 
 \bibliographystyle{plain}
 \bibliography{references}

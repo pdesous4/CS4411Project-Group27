@@ -1,0 +1,56 @@
+Limit  (cost=2835314.05..2840618.29 rows=10000 width=40) (actual time=11604.475..14681.636 rows=24 loops=1)
+  Output: (EXTRACT(hour FROM t.pickup_datetime)), (count(*))
+  Buffers: shared hit=27963 read=929857, temp read=71151 written=71181
+  ->  Finalize GroupAggregate  (cost=2835314.05..8227193.36 rows=10165241 width=40) (actual time=11604.474..14681.608 rows=24 loops=1)
+        Output: (EXTRACT(hour FROM t.pickup_datetime)), count(*)
+        Group Key: (EXTRACT(hour FROM t.pickup_datetime))
+        Buffers: shared hit=27963 read=929857, temp read=71151 written=71181
+        ->  Gather Merge  (cost=2835314.05..7896823.03 rows=40660964 width=40) (actual time=11541.051..14681.459 rows=120 loops=1)
+              Output: (EXTRACT(hour FROM t.pickup_datetime)), (PARTIAL count(*))
+              Workers Planned: 4
+              Workers Launched: 4
+              Buffers: shared hit=27963 read=929857, temp read=71151 written=71181
+              ->  Partial GroupAggregate  (cost=2834314.00..3052710.17 rows=10165241 width=40) (actual time=7535.289..11208.670 rows=24 loops=5)
+                    Output: (EXTRACT(hour FROM t.pickup_datetime)), PARTIAL count(*)
+                    Group Key: (EXTRACT(hour FROM t.pickup_datetime))
+                    Buffers: shared hit=27963 read=929857, temp read=71151 written=71181
+                    Worker 0:  actual time=7543.379..11364.090 rows=24 loops=1
+                      Buffers: shared hit=5560 read=185642, temp read=14151 written=14157
+                    Worker 1:  actual time=7498.449..11407.808 rows=24 loops=1
+                      Buffers: shared hit=4843 read=189737, temp read=14484 written=14490
+                    Worker 2:  actual time=7536.555..11114.953 rows=24 loops=1
+                      Buffers: shared hit=4989 read=181179, temp read=13814 written=13820
+                    Worker 3:  actual time=7611.452..11529.783 rows=24 loops=1
+                      Buffers: shared hit=5732 read=189092, temp read=14502 written=14508
+                    ->  Sort  (cost=2834314.00..2864757.55 rows=12177421 width=32) (actual time=7401.026..9456.123 rows=9744478 loops=5)
+                          Output: (EXTRACT(hour FROM t.pickup_datetime))
+                          Sort Key: (EXTRACT(hour FROM t.pickup_datetime))
+                          Sort Method: external merge  Disk: 113600kB
+                          Buffers: shared hit=27963 read=929857, temp read=71151 written=71181
+                          Worker 0:  actual time=7369.352..9524.450 rows=9686318 loops=1
+                            Sort Method: external merge  Disk: 113208kB
+                            Buffers: shared hit=5560 read=185642, temp read=14151 written=14157
+                          Worker 1:  actual time=7405.996..9586.431 rows=9915393 loops=1
+                            Sort Method: external merge  Disk: 115872kB
+                            Buffers: shared hit=4843 read=189737, temp read=14484 written=14490
+                          Worker 2:  actual time=7432.814..9416.425 rows=9465701 loops=1
+                            Sort Method: external merge  Disk: 110512kB
+                            Buffers: shared hit=4989 read=181179, temp read=13814 written=13820
+                          Worker 3:  actual time=7408.408..9633.496 rows=9931051 loops=1
+                            Sort Method: external merge  Disk: 116016kB
+                            Buffers: shared hit=5732 read=189092, temp read=14502 written=14508
+                          ->  Parallel Seq Scan on public.trips t  (cost=0.00..1109813.76 rows=12177421 width=32) (actual time=0.096..4297.024 rows=9744478 loops=5)
+                                Output: EXTRACT(hour FROM t.pickup_datetime)
+                                Buffers: shared hit=27739 read=929857
+                                Worker 0:  actual time=0.091..4245.537 rows=9686318 loops=1
+                                  Buffers: shared hit=5504 read=185642
+                                Worker 1:  actual time=0.106..4300.386 rows=9915393 loops=1
+                                  Buffers: shared hit=4787 read=189737
+                                Worker 2:  actual time=0.095..4404.054 rows=9465701 loops=1
+                                  Buffers: shared hit=4933 read=181179
+                                Worker 3:  actual time=0.115..4222.392 rows=9931051 loops=1
+                                  Buffers: shared hit=5676 read=189092
+Planning:
+  Buffers: shared hit=10
+Planning Time: 0.447 ms
+Execution Time: 14692.522 ms

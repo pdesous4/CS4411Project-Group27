@@ -1,0 +1,44 @@
+# date
+2026-12-01T20:24:43-05:00
+
+# uname
+Linux DESKTOP-253KVVP 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+
+# os
+NAME="Ubuntu"
+VERSION="22.04.1 LTS (Jammy Jellyfish)"
+
+# cpu
+CPU(s):                                  16
+Model name:                              Intel(R) Core(TM) i9-10885H CPU @ 2.40GHz
+Thread(s) per core:                      2
+Core(s) per socket:                      8
+
+# memory
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       3.8Gi       736Mi       1.1Gi        10Gi        10Gi
+Swap:          4.0Gi       319Mi       3.7Gi
+
+# windows
+
+Microsoft Windows [Version 10.0.26200.9974]
+
+# docker
+client 27.5.1 / server 27.5.1
+
+# compose
+Docker Compose version v2.32.4-desktop.1
+
+# docker info
+CPUs=16 Mem=16619794432 OS=Docker Desktop (containerized) Kernel=6.18.58.1-microsoft-standard-WSL2
+
+# images
+CONTAINER                      REPOSITORY                     TAG                 IMAGE ID            SIZE
+cs4411proj-redis-1             redis                          7.4.9-alpine        6ab0b6e73817        16.3MB
+cs4411proj-superset-1          cs4411/superset                6.1.0-taxi          2e4ae87e8178        329MB
+cs4411proj-superset-beat-1     cs4411/superset                6.1.0-taxi          2e4ae87e8178        329MB
+cs4411proj-superset-db-1       postgres                       16.14-alpine        57c72fd2a128        116MB
+cs4411proj-superset-init-1     cs4411/superset                6.1.0-taxi          2e4ae87e8178        329MB
+cs4411proj-superset-worker-1   cs4411/superset                6.1.0-taxi          2e4ae87e8178        329MB
+cs4411proj-taxi-clickhouse-1   clickhouse/clickhouse-server   26.8.36.3-alpine    f5443f9ffa48        249MB
+cs4411proj-taxi-postgres-1     postgres                       16.14-alpine        57c72fd2a128        116MB

@@ -1,0 +1,15 @@
+Limit  (cost=130019.11..130144.11 rows=10000 width=16) (actual time=2520.675..2532.520 rows=31 loops=1)
+  Output: (date_trunc('day'::text, t.pickup_datetime)), (count(*))
+  Buffers: shared hit=23840 read=45380
+  ->  HashAggregate  (cost=130019.11..145372.47 rows=1228269 width=16) (actual time=2520.672..2532.501 rows=31 loops=1)
+        Output: (date_trunc('day'::text, t.pickup_datetime)), count(*)
+        Group Key: date_trunc('day'::text, t.pickup_datetime)
+        Batches: 1  Memory Usage: 49177kB
+        Buffers: shared hit=23840 read=45380
+        ->  Seq Scan on public.trips t  (cost=0.00..112647.94 rows=3474235 width=8) (actual time=0.208..1625.076 rows=3475204 loops=1)
+              Output: date_trunc('day'::text, t.pickup_datetime)
+              Buffers: shared hit=23840 read=45380
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.688 ms
+Execution Time: 2609.312 ms

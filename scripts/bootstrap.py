@@ -15,6 +15,11 @@ Steps:
     3. Verify: run every chart's query through the API and compare the numbers
        returned by the two backends, then run one async SQL Lab query per
        database to prove the Celery worker and Redis results backend work.
+    4. Feature demos (checked against hand-written SQL run directly on each DB):
+         a. row-level security: a "Queens Analyst" user who only sees Queens
+         b. Jinja templating: a saved SQL Lab query with a {{ borough }}
+            parameter, and a virtual dataset that pushes the dashboard's
+            borough filter inside its own SQL with filter_values()
 
 Re-running is safe: objects created by a previous run are deleted and rebuilt.
 """
@@ -30,6 +35,13 @@ from superset_api import SupersetClient
 ADMIN_USER = os.environ["SUPERSET_ADMIN_USER"]
 ADMIN_PASSWORD = os.environ["SUPERSET_ADMIN_PASSWORD"]
 ADMIN_EMAIL = os.environ.get("SUPERSET_ADMIN_EMAIL", "admin@example.com")
+
+# Row-level-security demo user (sees only Queens pickups)
+RLS_ROLE = "Queens Analyst"
+RLS_RULE = "Queens only"
+RLS_BOROUGH = "Queens"
+RLS_USER = os.environ.get("RLS_DEMO_USER", "queens_analyst")
+RLS_PASSWORD = os.environ.get("RLS_DEMO_PASSWORD", "queens")
 
 # Both backends hold identical tables, so the only differences are the
 # connection string and the schema (ClickHouse calls its "schema" a database).
@@ -106,6 +118,38 @@ VERBOSE_NAMES = {
     "distance_bin_miles": "Trip distance (miles)", "pickup_borough": "Pickup borough",
     "pickup_zone": "Pickup zone", "payment_type_name": "Payment type",
 }
+
+# ---------------------------------------------------------------------------
+# Jinja demos. Superset renders these templates before the SQL reaches the DB.
+# ---------------------------------------------------------------------------
+# A virtual dataset that applies the dashboard's borough filter INSIDE its own
+# SQL (before the join's output is grouped), instead of Superset wrapping a
+# WHERE around the whole subquery.
+JINJA_DATASET = "trips_jinja_borough"
+JINJA_DATASET_SQL = """\
+SELECT
+    t.pickup_datetime,
+    t.fare_amount,
+    z.borough AS pickup_borough,
+    z.zone AS pickup_zone
+FROM trips AS t
+LEFT JOIN taxi_zones AS z ON z.location_id = t.pu_location_id
+{% if filter_values('pickup_borough') %}
+WHERE z.borough IN {{ filter_values('pickup_borough') | where_in }}
+{% endif %}
+"""
+# A saved SQL Lab query with a parameter (set in SQL Lab's "Parameters" box)
+JINJA_SAVED_QUERY = "Trips in one borough (Jinja demo)"
+JINJA_SAVED_SQL = """\
+-- Jinja demo: Superset fills in the template before sending the SQL.
+-- Run by {{ current_username() }}; change "borough" under Parameters.
+SELECT z.borough AS borough, COUNT(*) AS trips
+FROM trips AS t
+LEFT JOIN taxi_zones AS z ON z.location_id = t.pu_location_id
+WHERE z.borough = '{{ borough }}'
+GROUP BY z.borough
+"""
+JINJA_PARAMS = {"borough": "Queens"}
 
 # Every chart carries this (empty) time filter, so the dashboard's date-range
 # native filter has something to override.
@@ -219,6 +263,10 @@ def slug(backend):
 def cleanup_previous_run(api, backend):
     """Delete the dashboard, charts and datasets a previous run created."""
     suffix = f" [{backend['label']}]"
+    # The RLS rule points at the datasets, so remove it before deleting them
+    for rule in api.list_all("rowlevelsecurity"):
+        if rule["name"] == RLS_RULE:
+            api.delete(f"/api/v1/rowlevelsecurity/{rule['id']}")
     for dash in api.list_all("dashboard"):
         if dash["slug"] == slug(backend):
             api.delete(f"/api/v1/dashboard/{dash['id']}")
@@ -317,9 +365,9 @@ def chart_params(ds_id, chart):
     }
 
 
-def create_charts(api, ds_id, dash_id, backend):
+def create_charts(api, ds_id, dash_id, backend, charts=CHARTS):
     created = []
-    for chart in CHARTS:
+    for chart in charts:
         name = f"{chart['name']} [{backend['label']}]"
         res = api.post("/api/v1/chart/", {
             "slice_name": name,
@@ -328,7 +376,7 @@ def create_charts(api, ds_id, dash_id, backend):
             "datasource_type": "table",
             "params": json.dumps(chart_params(ds_id, chart)),
             "query_context": json.dumps(build_query_context(ds_id, chart)),
-            "dashboards": [dash_id],
+            "dashboards": [dash_id] if dash_id else [],
         })
         created.append({**chart, "id": res["id"], "slice_name": name})
         print(f"  chart id={res['id']:<4} {name}")
@@ -391,6 +439,7 @@ def build_backend(api, backend):
     create_dataset(api, db_id, backend["schema"], "trips")
     create_dataset(api, db_id, backend["schema"], "taxi_zones")
     ds_id = create_dataset(api, db_id, backend["schema"], ENRICHED_DATASET, ENRICHED_SQL)
+    backend["db_id"], backend["enriched_ds_id"] = db_id, ds_id
 
     # Create an empty dashboard first so charts can be attached to it on creation
     dash_id = api.post("/api/v1/dashboard/", {
@@ -418,6 +467,14 @@ def build_backend(api, backend):
     with open(zip_path, "wb") as f:
         f.write(api.get_raw("/api/v1/dashboard/export/", params={"q": f"!({dash_id})"}).content)
     print(f"  exported {zip_path}")
+
+    # Jinja demo dataset + one chart (kept off the dashboard so the dashboards
+    # and the benchmark stay exactly as before)
+    jinja_ds = create_dataset(api, db_id, backend["schema"], JINJA_DATASET, JINJA_DATASET_SQL)
+    jinja_chart = {"name": "Trips by borough, Jinja filter pushdown",
+                   **bar("pickup_borough", "trip_count", rotate_labels=True)}
+    backend["jinja_chart_id"] = create_charts(api, jinja_ds, None, backend,
+                                              [jinja_chart])[0]["id"]
     return charts
 
 
@@ -483,6 +540,128 @@ def verify_async_sqllab(api):
         print(f"  {d['database_name']:<24} status=success  COUNT(*)={rows[0]['n']:,}")
 
 
+# ---------------------------------------------------------------------------
+# Step 4: feature demos
+# ---------------------------------------------------------------------------
+def direct_count(backend, where):
+    """Count trips straight from the database (no Superset) to check the demos."""
+    from common import close, connect, run_sql
+    conn = connect(backend["label"])
+    n = run_sql(backend["label"], conn,
+                "SELECT COUNT(*) FROM trips AS t LEFT JOIN taxi_zones AS z "
+                f"ON z.location_id = t.pu_location_id WHERE {where}")[0][0]
+    close(backend["label"], conn)
+    return int(n)
+
+
+def find_one(api, resource, key, value):
+    return next((o for o in api.list_all(resource) if o.get(key) == value), None)
+
+
+def setup_rls(api):
+    """Role + user + RLS rule: the user sees only Queens pickups on both dashboards.
+
+    The user gets Superset's built-in Gamma role (can use dashboards, no data)
+    plus our role, which grants access to the two trips_enriched datasets.
+    The RLS rule adds `pickup_borough = 'Queens'` to every query that user runs
+    on those datasets, and Superset includes it in the cache key.
+    """
+    print(f"\n=== Row-level security: user '{RLS_USER}' sees only {RLS_BOROUGH} ===")
+    # 1. Role with datasource_access on both virtual datasets. Superset names
+    #    that permission's resource "[<database>].[<table>](id:<dataset id>)".
+    wanted = {f"[{b['database_name']}].[{ENRICHED_DATASET}](id:{b['enriched_ds_id']})"
+              for b in BACKENDS}
+    perm_ids = [p["id"] for p in api.list_all("security/permissions-resources")
+                if p["permission"]["name"] == "datasource_access"
+                and p["view_menu"]["name"] in wanted]
+    if len(perm_ids) != len(wanted):
+        raise SystemExit(f"ERROR: found {len(perm_ids)} of {len(wanted)} dataset permissions")
+    role = find_one(api, "security/roles", "name", RLS_ROLE)
+    role_id = role["id"] if role else api.post("/api/v1/security/roles/", {"name": RLS_ROLE})["id"]
+    api.post(f"/api/v1/security/roles/{role_id}/permissions",
+             {"permission_view_menu_ids": perm_ids})
+    gamma_id = find_one(api, "security/roles", "name", "Gamma")["id"]
+
+    # 2. User (recreated so the password always matches .env)
+    old = find_one(api, "security/users", "username", RLS_USER)
+    if old:
+        api.delete(f"/api/v1/security/users/{old['id']}")
+    api.post("/api/v1/security/users/", {
+        "username": RLS_USER, "first_name": "Queens", "last_name": "Analyst",
+        "email": f"{RLS_USER}@example.com", "active": True, "password": RLS_PASSWORD,
+        "roles": [gamma_id, role_id]})
+
+    # 3. RLS rule on both datasets
+    old = find_one(api, "rowlevelsecurity", "name", RLS_RULE)
+    if old:
+        api.delete(f"/api/v1/rowlevelsecurity/{old['id']}")
+    api.post("/api/v1/rowlevelsecurity/", {
+        "name": RLS_RULE, "filter_type": "Regular", "group_key": "borough",
+        "tables": [b["enriched_ds_id"] for b in BACKENDS], "roles": [role_id],
+        "clause": f"pickup_borough = '{RLS_BOROUGH}'",
+        "description": "Demo: members of this role only see trips picked up in Queens"})
+    print(f"  role '{RLS_ROLE}' id={role_id}, user '{RLS_USER}', rule '{RLS_RULE}'")
+
+
+def verify_rls(api, built):
+    """Log in as the RLS user: 'Total trips' must equal a direct Queens count."""
+    user = SupersetClient()
+    user.login(RLS_USER, RLS_PASSWORD)
+    for backend in BACKENDS:
+        chart_id = built[backend["label"]][0]["id"]  # "Total trips"
+        seen = user.get(f"/api/v1/chart/{chart_id}/data/",
+                        params={"force": "true"})["result"][0]["data"][0]["trip_count"]
+        admin = api.get(f"/api/v1/chart/{chart_id}/data/")["result"][0]["data"][0]["trip_count"]
+        expected = direct_count(backend, f"z.borough = '{RLS_BOROUGH}'")
+        status = "OK" if seen == expected else "MISMATCH"
+        print(f"  {backend['label']:<11} admin sees {admin:>12,}   {RLS_USER} sees {seen:>12,}"
+              f"   direct SQL {expected:>12,}   {status}")
+        if seen != expected:
+            raise SystemExit("ERROR: row-level security did not filter as expected")
+
+
+def setup_and_verify_jinja(api):
+    print("\n=== Jinja templating ===")
+    old = [q for q in api.list_all("saved_query") if q["label"] == JINJA_SAVED_QUERY]
+    for q in old:
+        api.delete(f"/api/v1/saved_query/{q['id']}")
+    for backend in BACKENDS:
+        api.post("/api/v1/saved_query/", {
+            "db_id": backend["db_id"], "schema": backend["schema"],
+            "label": JINJA_SAVED_QUERY, "sql": JINJA_SAVED_SQL,
+            "template_parameters": json.dumps(JINJA_PARAMS),
+            "description": "Jinja demo: {{ borough }} parameter and current_username()"})
+
+        # a. Run the saved query's SQL synchronously with the template parameter
+        res = api.post("/api/v1/sqllab/execute/", {
+            "database_id": backend["db_id"], "schema": backend["schema"],
+            "sql": JINJA_SAVED_SQL, "runAsync": False, "queryLimit": 1000,
+            "client_id": uuid.uuid4().hex[:10], "templateParams": json.dumps(JINJA_PARAMS)})
+        got = res["data"][0]["trips"]
+        expected = direct_count(backend, f"z.borough = '{JINJA_PARAMS['borough']}'")
+        status = "OK" if got == expected else "MISMATCH"
+        print(f"  {backend['label']:<11} saved query, borough={JINJA_PARAMS['borough']}: "
+              f"{got:,} trips (direct SQL {expected:,}) {status}")
+        if got != expected:
+            raise SystemExit("ERROR: Jinja-templated SQL Lab query returned the wrong count")
+
+        # b. Filter pushdown: with a borough filter on the chart, the rendered
+        #    SQL should contain the WHERE inside the dataset's own subquery.
+        from common import chart_query_context
+        qc = chart_query_context(api, backend["jinja_chart_id"])
+        qc["queries"][0]["filters"].append(
+            {"col": "pickup_borough", "op": "IN", "val": [JINJA_PARAMS["borough"]]})
+        qc["form_data"]["adhoc_filters"] = qc["form_data"].get("adhoc_filters", []) + [{
+            "clause": "WHERE", "subject": "pickup_borough", "operator": "IN",
+            "comparator": [JINJA_PARAMS["borough"]], "expressionType": "SIMPLE"}]
+        qc["result_type"] = "query"
+        sql = api.post("/api/v1/chart/data", qc)["result"][0]["query"]
+        pushed = f"z.borough IN ('{JINJA_PARAMS['borough']}')" in sql
+        print(f"  {backend['label']:<11} filter_values() pushdown into dataset SQL: "
+              + ("OK" if pushed else "NOT SEEN (check the chart in Explore: "
+                 "'View query' with a borough filter)"))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--init-only", action="store_true",
@@ -502,8 +681,14 @@ def main():
 
     verify(api, built)
     verify_async_sqllab(api)
+
+    print("\nStep 4: feature demos")
+    setup_rls(api)
+    verify_rls(api, built)
+    setup_and_verify_jinja(api)
     print("\nDone. Open http://localhost:8088 and log in as "
-          f"'{ADMIN_USER}' to see the dashboards.")
+          f"'{ADMIN_USER}' to see the dashboards, or as '{RLS_USER}' "
+          f"to see them filtered to {RLS_BOROUGH}.")
 
 
 if __name__ == "__main__":

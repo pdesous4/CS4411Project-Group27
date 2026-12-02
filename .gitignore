@@ -4,3 +4,14 @@ data/*
 __pycache__/
 *.pyc
 .venv/
+
+# LaTeX build files (keep the .tex and .pdf)
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls

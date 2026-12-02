@@ -1,0 +1,17 @@
+label,chart,backend,reps,api_median_ms,direct_median_ms,direct_newconn_median_ms,connect_ms,overhead_ms,overhead_vs_persistent_ms,overhead_pct_of_api,rowcount,rowcounts_match
+months12,Total trips,PostgreSQL,10,1564.8,1352.4,1384.2,31.8,180.5,212.3,11.5,1,True
+months12,Total trips,ClickHouse,10,484.6,153.7,184.8,31.2,299.8,330.9,61.9,1,True
+months12,Trips per day,PostgreSQL,10,7167.8,7062.4,6971.4,-91.1,196.4,105.4,2.7,365,True
+months12,Trips per day,ClickHouse,10,417.6,163.2,184.2,21.0,233.4,254.4,55.9,365,True
+months12,Trips by hour of day,PostgreSQL,10,12348.7,11840.8,11657.0,-183.8,691.7,508.0,5.6,24,True
+months12,Trips by hour of day,ClickHouse,10,390.3,173.2,182.2,9.0,208.1,217.1,53.3,24,True
+months12,"Trip distance distribution (1-mile bins, 30 = 30+)",PostgreSQL,10,3979.6,3798.3,3891.7,93.3,87.9,181.2,2.2,31,True
+months12,"Trip distance distribution (1-mile bins, 30 = 30+)",ClickHouse,10,444.4,242.9,244.6,1.8,199.7,201.5,44.9,31,True
+months12,Average fare by pickup borough,PostgreSQL,10,6969.9,6356.4,6474.2,117.9,495.6,613.5,7.1,8,True
+months12,Average fare by pickup borough,ClickHouse,10,772.3,533.5,539.8,6.2,232.5,238.8,30.1,8,True
+months12,Tip % by payment type,PostgreSQL,10,5766.4,5560.9,5397.5,-163.4,368.9,205.5,6.4,6,True
+months12,Tip % by payment type,ClickHouse,10,763.6,549.7,539.2,-10.5,224.4,213.9,29.4,6,True
+months12,Top 10 pickup zones,PostgreSQL,10,4788.1,4410.2,4438.0,27.8,350.0,377.8,7.3,10,True
+months12,Top 10 pickup zones,ClickHouse,10,990.6,695.1,733.6,38.5,257.0,295.5,25.9,10,True
+months12,Trips by pickup zone,PostgreSQL,10,9280.1,8917.0,9470.2,553.2,-190.1,363.1,-2.0,261,True
+months12,Trips by pickup zone,ClickHouse,10,1304.3,1086.4,1100.5,14.0,203.9,217.9,15.6,261,True

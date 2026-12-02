@@ -1,0 +1,44 @@
+Limit  (cost=166752.85..170406.05 rows=10000 width=40) (actual time=1650.181..4027.714 rows=24 loops=1)
+  Output: (EXTRACT(hour FROM t.pickup_datetime)), (count(*))
+  Buffers: shared hit=24128 read=45316
+  ->  GroupAggregate  (cost=166752.85..615463.67 rows=1228269 width=40) (actual time=1650.179..4027.640 rows=24 loops=1)
+        Output: (EXTRACT(hour FROM t.pickup_datetime)), count(*)
+        Group Key: (EXTRACT(hour FROM t.pickup_datetime))
+        Buffers: shared hit=24128 read=45316
+        ->  Gather Merge  (cost=166752.85..582739.13 rows=3474235 width=32) (actual time=1525.225..3159.414 rows=3475204 loops=1)
+              Output: (EXTRACT(hour FROM t.pickup_datetime))
+              Workers Planned: 4
+              Workers Launched: 4
+              Buffers: shared hit=24128 read=45316
+              ->  Sort  (cost=165752.79..167924.19 rows=868559 width=32) (actual time=1479.372..1558.054 rows=695041 loops=5)
+                    Output: (EXTRACT(hour FROM t.pickup_datetime))
+                    Sort Key: (EXTRACT(hour FROM t.pickup_datetime))
+                    Sort Method: quicksort  Memory: 20104kB
+                    Buffers: shared hit=24128 read=45316
+                    Worker 0:  actual time=1491.903..1571.326 rows=710920 loops=1
+                      Sort Method: quicksort  Memory: 35685kB
+                      Buffers: shared hit=5184 read=9036
+                    Worker 1:  actual time=1460.099..1549.270 rows=738468 loops=1
+                      Sort Method: quicksort  Memory: 36115kB
+                      Buffers: shared hit=5340 read=9384
+                    Worker 2:  actual time=1455.274..1542.846 rows=736758 loops=1
+                      Sort Method: quicksort  Memory: 36088kB
+                      Buffers: shared hit=5288 read=9448
+                    Worker 3:  actual time=1465.272..1553.218 rows=788890 loops=1
+                      Sort Method: quicksort  Memory: 36903kB
+                      Buffers: shared hit=5552 read=10208
+                    ->  Parallel Seq Scan on public.trips t  (cost=0.00..80076.99 rows=868559 width=32) (actual time=0.131..907.150 rows=695041 loops=5)
+                          Output: EXTRACT(hour FROM t.pickup_datetime)
+                          Buffers: shared hit=23904 read=45316
+                          Worker 0:  actual time=0.092..931.812 rows=710920 loops=1
+                            Buffers: shared hit=5128 read=9036
+                          Worker 1:  actual time=0.295..907.641 rows=738468 loops=1
+                            Buffers: shared hit=5284 read=9384
+                          Worker 2:  actual time=0.091..945.632 rows=736758 loops=1
+                            Buffers: shared hit=5232 read=9448
+                          Worker 3:  actual time=0.074..906.529 rows=788890 loops=1
+                            Buffers: shared hit=5496 read=10208
+Planning:
+  Buffers: shared hit=10
+Planning Time: 0.389 ms
+Execution Time: 4030.250 ms

@@ -1,0 +1,33 @@
+label,total_trips,chart,backend,mode,reps,median_ms,mean_ms,min_ms,max_ms
+months3,11197940,Total trips,PostgreSQL,cold,10,469.0,490.7,442.2,580.7
+months3,11197940,Total trips,PostgreSQL,warm,10,113.8,115.6,108.4,131.4
+months3,11197940,Total trips,ClickHouse,cold,10,266.9,271.3,254.4,320.8
+months3,11197940,Total trips,ClickHouse,warm,10,112.7,121.7,109.1,157.7
+months3,11197940,Trips per day,PostgreSQL,cold,10,3292.9,3501.7,3057.0,5313.3
+months3,11197940,Trips per day,PostgreSQL,warm,10,117.0,120.5,112.4,141.5
+months3,11197940,Trips per day,ClickHouse,cold,10,305.0,310.4,277.7,360.6
+months3,11197940,Trips per day,ClickHouse,warm,10,122.9,124.8,112.8,149.6
+months3,11197940,Trips by hour of day,PostgreSQL,cold,10,6274.5,6347.3,5926.6,6738.5
+months3,11197940,Trips by hour of day,PostgreSQL,warm,10,112.2,112.8,110.7,118.3
+months3,11197940,Trips by hour of day,ClickHouse,cold,10,294.9,322.6,283.8,566.6
+months3,11197940,Trips by hour of day,ClickHouse,warm,10,115.6,117.1,111.6,123.2
+months3,11197940,"Trip distance distribution (1-mile bins, 30 = 30+)",PostgreSQL,cold,10,1140.2,1128.2,991.8,1307.6
+months3,11197940,"Trip distance distribution (1-mile bins, 30 = 30+)",PostgreSQL,warm,10,113.5,115.2,111.5,129.8
+months3,11197940,"Trip distance distribution (1-mile bins, 30 = 30+)",ClickHouse,cold,10,303.1,304.7,287.8,334.4
+months3,11197940,"Trip distance distribution (1-mile bins, 30 = 30+)",ClickHouse,warm,10,118.6,118.2,112.5,125.9
+months3,11197940,Average fare by pickup borough,PostgreSQL,cold,10,1783.9,1903.9,1661.2,2761.5
+months3,11197940,Average fare by pickup borough,PostgreSQL,warm,10,124.7,126.7,112.0,142.7
+months3,11197940,Average fare by pickup borough,ClickHouse,cold,10,373.4,379.4,344.1,473.2
+months3,11197940,Average fare by pickup borough,ClickHouse,warm,10,119.0,118.6,111.9,126.2
+months3,11197940,Tip % by payment type,PostgreSQL,cold,10,1643.8,1662.8,1479.5,1925.8
+months3,11197940,Tip % by payment type,PostgreSQL,warm,10,121.8,120.5,109.4,124.2
+months3,11197940,Tip % by payment type,ClickHouse,cold,10,374.2,384.3,360.7,416.7
+months3,11197940,Tip % by payment type,ClickHouse,warm,10,122.2,121.4,105.4,148.5
+months3,11197940,Top 10 pickup zones,PostgreSQL,cold,10,1289.8,1354.8,1181.6,1863.3
+months3,11197940,Top 10 pickup zones,PostgreSQL,warm,10,108.8,110.2,105.6,116.9
+months3,11197940,Top 10 pickup zones,ClickHouse,cold,10,384.3,388.1,353.2,413.9
+months3,11197940,Top 10 pickup zones,ClickHouse,warm,10,113.0,115.9,107.5,130.8
+months3,11197940,Trips by pickup zone,PostgreSQL,cold,10,2477.3,2509.0,2223.0,3259.8
+months3,11197940,Trips by pickup zone,PostgreSQL,warm,10,131.8,132.0,111.2,163.7
+months3,11197940,Trips by pickup zone,ClickHouse,cold,10,508.2,522.2,481.2,593.8
+months3,11197940,Trips by pickup zone,ClickHouse,warm,10,122.8,122.3,111.1,136.5

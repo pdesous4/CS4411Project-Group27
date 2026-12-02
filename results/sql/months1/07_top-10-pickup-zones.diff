@@ -1,0 +1,15 @@
+--- postgresql.sql
++++ clickhouse.sql
+@@ -1,4 +1,4 @@
+-SELECT pickup_zone AS pickup_zone, COUNT(*) AS trip_count 
++SELECT `pickup_zone` AS `pickup_zone`, COUNT(*) AS `trip_count` 
+ FROM (SELECT
+     t.pickup_datetime,
+     t.dropoff_datetime,
+@@ -25,5 +25,5 @@
+     z.zone AS pickup_zone
+ FROM trips AS t
+ LEFT JOIN taxi_zones AS z ON z.location_id = t.pu_location_id
+-) AS virtual_table GROUP BY pickup_zone ORDER BY trip_count DESC 
++) AS `virtual_table` GROUP BY `pickup_zone` ORDER BY `trip_count` DESC
+  LIMIT 10

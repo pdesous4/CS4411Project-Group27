@@ -1,0 +1,122 @@
+-- EXPLAIN indexes = 1
+Output: zone, count()
+
+Limit (preliminary LIMIT)
+│  Limit 10
+│  Offset 0
+└──Sorting (Sorting for ORDER BY)
+   │  Sort description: count() DESC
+   │  Limit 10
+   └──Aggregating
+      │  Keys: zone
+      │  Aggregates: count()
+      │  Skip merging: 0
+      │  Bucket top-K: 10 descending
+      └──Join (JOIN FillRightFirst)
+         │  t[3475204] ⟕ z[265]
+         │  Type: left | Strictness: all | Algorithm: SpillingHashJoin(HashJoin)
+         │  Result rows: 3514996
+         │  Join conditions: pu_location_id = location_id
+         │  Output:
+         │    Left:  Empty
+         │    Right: zone
+         ├──ReadFromMergeTree (taxi.trips)
+         │     Read type: Default
+         │     Parts: 1 | Granules: 425
+         │     Output: pu_location_id
+         │     Indexes:
+         │       Min-Max
+         │         Condition: true
+         │         Parts: 1/1
+         │         Granules: 425/425
+         │       Partition
+         │         Condition: true
+         │         Parts: 1/1
+         │         Granules: 425/425
+         │       PrimaryKey
+         │         Condition: true
+         │         Parts: 1/1
+         │         Granules: 425/425
+         │       Ranges: 1
+         └──ReadFromMergeTree (taxi.taxi_zones)
+               Read type: Default
+               Parts: 1 | Granules: 1
+               Output: zone, location_id
+               Indexes:
+                 PrimaryKey
+                   Condition: true
+                   Parts: 1/1
+                   Granules: 1/1
+                 Ranges: 1
+
+-- EXPLAIN PIPELINE
+(Expression)
+ExpressionTransform
+  (Limit)
+  Limit
+    (Sorting)
+    MergingSortedTransform 8 → 1
+      MergeSortingTransform × 8
+        LimitsCheckingTransform × 8
+          PartialSortingTransform × 8
+            (Expression)
+            ExpressionTransform × 8
+              (Aggregating)
+              Resize 8 → 8
+                AggregatingTransform × 8
+                  (Expression)
+                  ExpressionTransform × 8
+                    (Expression)
+                    ExpressionTransform × 8
+                      (Join)
+                      ColumnPermuteTransform × 8
+                        Resize 1 → 8
+                          FillingRightJoinSide
+                            Resize 16 → 8
+                              DelayedPorts 16 → 16
+                                JoiningTransform 2 → 1
+                                  DelayedJoinedBlocksWorkerTransform
+                                    SimpleSquashingTransform
+                                      JoiningTransform 2 → 1
+                                        DelayedJoinedBlocksWorkerTransform
+                                          SimpleSquashingTransform
+                                            JoiningTransform 2 → 1
+                                              DelayedJoinedBlocksWorkerTransform
+                                                SimpleSquashingTransform
+                                                  JoiningTransform 2 → 1
+                                                    DelayedJoinedBlocksWorkerTransform
+                                                      SimpleSquashingTransform
+                                                        JoiningTransform 2 → 1
+                                                          DelayedJoinedBlocksWorkerTransform
+                                                            SimpleSquashingTransform
+                                                              JoiningTransform 2 → 1
+                                                                DelayedJoinedBlocksWorkerTransform
+                                                                  SimpleSquashingTransform
+                                                                    JoiningTransform 2 → 1
+                                                                      DelayedJoinedBlocksWorkerTransform
+                                                                        SimpleSquashingTransform
+                                                                          JoiningTransform 2 → 1
+                                                                            DelayedJoinedBlocksWorkerTransform
+                                                                              SimpleSquashingTransform
+                                                                                DelayedJoinedBlocksTransform 0 → 8
+                                                                                  (Expression)
+                                                                                  ExpressionTransform × 8
+                                                                                    (Expression)
+                                                                                    ExpressionTransform × 8
+                                                                                      (ReadFromMergeTree)
+                                                                                      MergeTreeSelect(pool: ReadPool, algorithm: Thread) × 8 0 → 1
+                                                                                  (Expression)
+                                                                                  ExpressionTransform
+                                                                                    (Expression)
+                                                                                    ExpressionTransform
+                                                                                      (ReadFromMergeTree)
+                                                                                      MergeTreeSelect(pool: ReadPoolInOrder, algorithm: InOrder) 0 → 1
+
+-- system.query_log
+{
+  "ch_duration_ms": 76,
+  "ch_read_rows": 3475469,
+  "ch_read_bytes": 6955665,
+  "ch_result_rows": 10,
+  "ch_memory_bytes": 54992970
+}

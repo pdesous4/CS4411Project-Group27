@@ -1,0 +1,481 @@
+label,timestamp,backend,chart,chart_id,method,rep,ms,rowcount
+months3,20261202_041523,PostgreSQL,Total trips,81,direct_newconn,1,351.8,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct,1,371.9,1
+months3,20261202_041523,PostgreSQL,Total trips,81,api,1,550.6,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct_newconn,2,283.1,1
+months3,20261202_041523,PostgreSQL,Total trips,81,api,2,512.6,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct,2,213.3,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct_newconn,3,238.5,1
+months3,20261202_041523,PostgreSQL,Total trips,81,api,3,593.5,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct,3,296.3,1
+months3,20261202_041523,PostgreSQL,Total trips,81,api,4,484.2,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct_newconn,4,239.3,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct,4,226.6,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct_newconn,5,276.7,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct,5,213.1,1
+months3,20261202_041523,PostgreSQL,Total trips,81,api,5,559.5,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct_newconn,6,399.0,1
+months3,20261202_041523,PostgreSQL,Total trips,81,api,6,493.5,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct,6,219.8,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct,7,231.1,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct_newconn,7,260.8,1
+months3,20261202_041523,PostgreSQL,Total trips,81,api,7,497.4,1
+months3,20261202_041523,PostgreSQL,Total trips,81,api,8,508.5,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct_newconn,8,234.3,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct,8,212.6,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct,9,232.5,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct_newconn,9,237.5,1
+months3,20261202_041523,PostgreSQL,Total trips,81,api,9,493.7,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct_newconn,10,251.3,1
+months3,20261202_041523,PostgreSQL,Total trips,81,api,10,516.5,1
+months3,20261202_041523,PostgreSQL,Total trips,81,direct,10,291.5,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct_newconn,1,50.9,1
+months3,20261202_041523,ClickHouse,Total trips,90,api,1,267.4,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct,1,35.6,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct,2,33.3,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct_newconn,2,54.2,1
+months3,20261202_041523,ClickHouse,Total trips,90,api,2,272.5,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct_newconn,3,54.0,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct,3,37.5,1
+months3,20261202_041523,ClickHouse,Total trips,90,api,3,305.1,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct_newconn,4,64.6,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct,4,37.1,1
+months3,20261202_041523,ClickHouse,Total trips,90,api,4,276.8,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct,5,37.2,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct_newconn,5,57.1,1
+months3,20261202_041523,ClickHouse,Total trips,90,api,5,310.2,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct_newconn,6,68.9,1
+months3,20261202_041523,ClickHouse,Total trips,90,api,6,340.6,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct,6,39.9,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct_newconn,7,59.2,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct,7,54.3,1
+months3,20261202_041523,ClickHouse,Total trips,90,api,7,277.1,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct,8,34.8,1
+months3,20261202_041523,ClickHouse,Total trips,90,api,8,266.4,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct_newconn,8,53.2,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct_newconn,9,55.2,1
+months3,20261202_041523,ClickHouse,Total trips,90,api,9,289.8,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct,9,62.1,1
+months3,20261202_041523,ClickHouse,Total trips,90,api,10,299.3,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct,10,36.0,1
+months3,20261202_041523,ClickHouse,Total trips,90,direct_newconn,10,56.4,1
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct_newconn,1,3293.6,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct,1,3350.1,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,api,1,3666.3,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,api,2,3685.3,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct,2,3144.9,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct_newconn,2,3135.5,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct,3,3184.6,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct_newconn,3,3024.3,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,api,3,3582.0,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct,4,3835.4,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct_newconn,4,3454.7,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,api,4,3330.1,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct,5,2978.5,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct_newconn,5,3185.9,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,api,5,4042.8,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,api,6,5891.8,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct,6,3497.5,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct_newconn,6,3817.8,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,api,7,3387.1,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct,7,3424.9,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct_newconn,7,3007.0,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,api,8,3091.1,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct_newconn,8,2774.9,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct,8,2912.5,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,api,9,3098.8,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct_newconn,9,2929.6,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct,9,2838.7,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct_newconn,10,3451.6,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,api,10,3914.1,90
+months3,20261202_041523,PostgreSQL,Trips per day,82,direct,10,3496.1,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct,1,46.8,90
+months3,20261202_041523,ClickHouse,Trips per day,91,api,1,288.9,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct_newconn,1,59.2,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct,2,42.5,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct_newconn,2,59.7,90
+months3,20261202_041523,ClickHouse,Trips per day,91,api,2,307.1,90
+months3,20261202_041523,ClickHouse,Trips per day,91,api,3,328.0,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct_newconn,3,75.1,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct,3,52.4,90
+months3,20261202_041523,ClickHouse,Trips per day,91,api,4,289.2,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct_newconn,4,63.5,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct,4,56.4,90
+months3,20261202_041523,ClickHouse,Trips per day,91,api,5,318.1,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct_newconn,5,78.2,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct,5,54.5,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct,6,55.1,90
+months3,20261202_041523,ClickHouse,Trips per day,91,api,6,303.8,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct_newconn,6,75.3,90
+months3,20261202_041523,ClickHouse,Trips per day,91,api,7,320.3,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct,7,57.7,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct_newconn,7,82.6,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct_newconn,8,112.5,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct,8,60.4,90
+months3,20261202_041523,ClickHouse,Trips per day,91,api,8,275.1,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct_newconn,9,60.1,90
+months3,20261202_041523,ClickHouse,Trips per day,91,api,9,328.3,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct,9,48.9,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct_newconn,10,79.2,90
+months3,20261202_041523,ClickHouse,Trips per day,91,api,10,298.2,90
+months3,20261202_041523,ClickHouse,Trips per day,91,direct,10,51.5,90
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,api,1,6617.6,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct_newconn,1,6498.2,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct,1,7855.7,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,api,2,7549.3,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct_newconn,2,7352.6,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct,2,6317.9,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct,3,6157.6,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct_newconn,3,7243.7,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,api,3,9544.5,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct_newconn,4,6972.6,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct,4,6437.6,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,api,4,7073.3,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct_newconn,5,6939.4,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct,5,7054.9,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,api,5,7674.1,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct_newconn,6,8114.6,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct,6,7469.8,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,api,6,7792.4,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,api,7,7839.0,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct,7,7915.2,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct_newconn,7,9072.7,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct_newconn,8,6851.6,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct,8,6716.0,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,api,8,6894.0,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,api,9,6993.0,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct,9,7632.8,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct_newconn,9,6551.6,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct_newconn,10,6933.3,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,api,10,7273.6,24
+months3,20261202_041523,PostgreSQL,Trips by hour of day,83,direct,10,6220.7,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,api,1,272.5,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct_newconn,1,64.2,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct,1,49.6,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct_newconn,2,65.4,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct,2,45.1,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,api,2,279.7,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct,3,61.4,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct_newconn,3,75.6,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,api,3,305.1,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct,4,56.4,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct_newconn,4,73.3,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,api,4,306.8,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct,5,50.3,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,api,5,282.8,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct_newconn,5,66.8,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct_newconn,6,65.9,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct,6,53.9,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,api,6,280.2,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct_newconn,7,67.6,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct,7,48.3,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,api,7,272.5,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct,8,46.4,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct_newconn,8,72.6,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,api,8,295.9,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,api,9,323.3,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct,9,54.2,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct_newconn,9,74.3,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct_newconn,10,74.0,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,api,10,349.1,24
+months3,20261202_041523,ClickHouse,Trips by hour of day,92,direct,10,49.9,24
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,api,1,1048.6,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct_newconn,1,784.8,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct,1,814.5,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct_newconn,2,769.6,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,api,2,1171.6,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct,2,842.9,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct,3,859.9,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct_newconn,3,1044.6,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,api,3,1173.0,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct,4,1050.1,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,api,4,1144.6,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct_newconn,4,907.1,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct_newconn,5,820.8,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct,5,755.8,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,api,5,1163.6,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct,6,865.8,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct_newconn,6,887.6,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,api,6,1191.6,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct_newconn,7,814.8,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct,7,927.0,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,api,7,1191.0,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct,8,971.5,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,api,8,1047.9,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct_newconn,8,867.4,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct,9,1072.6,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,api,9,1268.5,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct_newconn,9,1077.6,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct,10,1342.9,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,direct_newconn,10,1763.3,31
+months3,20261202_041523,PostgreSQL,"Trip distance distribution (1-mile bins, 30 = 30+)",84,api,10,1334.6,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct_newconn,1,108.3,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct,1,72.6,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,api,1,310.5,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct,2,66.9,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct_newconn,2,84.5,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,api,2,339.4,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct_newconn,3,83.3,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct,3,69.8,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,api,3,555.7,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,api,4,320.7,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct,4,76.6,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct_newconn,4,101.1,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct,5,83.2,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,api,5,333.8,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct_newconn,5,82.2,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct_newconn,6,92.4,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct,6,70.2,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,api,6,298.2,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,api,7,299.5,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct,7,70.1,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct_newconn,7,83.2,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,api,8,293.1,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct,8,67.1,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct_newconn,8,92.5,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,api,9,327.8,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct_newconn,9,90.1,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct,9,68.3,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct_newconn,10,82.0,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,direct,10,69.1,31
+months3,20261202_041523,ClickHouse,"Trip distance distribution (1-mile bins, 30 = 30+)",93,api,10,308.0,31
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,api,1,1851.3,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct_newconn,1,1903.3,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct,1,1551.5,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct,2,1412.1,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,api,2,1877.8,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct_newconn,2,1523.4,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,api,3,1646.8,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct_newconn,3,1470.0,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct,3,1622.0,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,api,4,2083.1,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct_newconn,4,1525.1,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct,4,1586.3,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,api,5,1728.0,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct,5,1595.7,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct_newconn,5,1710.8,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct_newconn,6,1719.5,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,api,6,1917.4,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct,6,1600.9,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct_newconn,7,1555.0,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,api,7,1718.8,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct,7,1610.4,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,api,8,1980.5,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct_newconn,8,1537.1,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct,8,1406.2,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,api,9,1557.3,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct,9,1309.6,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct_newconn,9,1414.1,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,api,10,1691.5,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct,10,1571.9,8
+months3,20261202_041523,PostgreSQL,Average fare by pickup borough,85,direct_newconn,10,1507.2,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct,1,130.4,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct_newconn,1,170.8,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,api,1,419.9,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,api,2,676.5,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct,2,241.8,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct_newconn,2,325.7,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct,3,236.1,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,api,3,782.7,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct_newconn,3,178.7,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct_newconn,4,278.1,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct,4,303.7,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,api,4,372.9,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct,5,139.3,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,api,5,418.1,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct_newconn,5,175.5,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct_newconn,6,172.1,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,api,6,395.8,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct,6,121.6,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct,7,118.4,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,api,7,387.9,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct_newconn,7,129.1,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,api,8,355.4,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct,8,120.1,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct_newconn,8,174.8,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct,9,154.3,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,api,9,389.1,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct_newconn,9,146.5,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct_newconn,10,159.3,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,direct,10,162.3,8
+months3,20261202_041523,ClickHouse,Average fare by pickup borough,94,api,10,387.5,8
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,api,1,1465.0,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct,1,1324.3,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct_newconn,1,1299.9,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct,2,1351.2,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct_newconn,2,1387.6,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,api,2,1567.1,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,api,3,1608.9,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct,3,1216.8,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct_newconn,3,1455.4,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct,4,1394.1,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,api,4,1607.5,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct_newconn,4,1376.8,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct,5,1258.3,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,api,5,1611.4,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct_newconn,5,1415.7,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct_newconn,6,1610.3,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct,6,1306.5,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,api,6,1516.1,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct_newconn,7,1417.6,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,api,7,1589.2,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct,7,1367.0,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct,8,1224.0,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,api,8,1491.4,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct_newconn,8,1238.7,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct_newconn,9,1240.3,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,api,9,1461.9,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct,9,1232.9,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,api,10,1410.2,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct_newconn,10,1322.6,6
+months3,20261202_041523,PostgreSQL,Tip % by payment type,86,direct,10,1312.7,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct,1,122.4,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct_newconn,1,135.9,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,api,1,355.1,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct,2,144.2,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct_newconn,2,173.6,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,api,2,379.6,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct_newconn,3,158.9,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct,3,139.5,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,api,3,375.9,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct,4,151.4,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct_newconn,4,134.5,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,api,4,348.9,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct,5,137.6,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,api,5,402.3,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct_newconn,5,145.3,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,api,6,348.8,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct,6,122.7,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct_newconn,6,136.8,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct,7,117.1,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,api,7,370.8,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct_newconn,7,139.9,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,api,8,368.9,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct_newconn,8,166.5,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct,8,129.1,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,api,9,339.0,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct,9,125.0,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct_newconn,9,150.5,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,api,10,352.6,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct,10,146.1,6
+months3,20261202_041523,ClickHouse,Tip % by payment type,95,direct_newconn,10,160.2,6
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct,1,1047.2,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,api,1,1394.6,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct_newconn,1,1135.2,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct_newconn,2,1058.3,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,api,2,1282.8,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct,2,1138.6,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct_newconn,3,1059.2,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct,3,1151.9,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,api,3,1238.9,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,api,4,1439.0,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct_newconn,4,1040.3,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct,4,1078.0,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct_newconn,5,1019.5,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,api,5,1186.9,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct,5,1032.0,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,api,6,1180.7,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct_newconn,6,1079.9,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct,6,1004.9,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct,7,1059.0,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct_newconn,7,990.7,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,api,7,1416.7,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,api,8,1350.0,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct_newconn,8,1004.5,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct,8,1159.7,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct,9,919.9,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct_newconn,9,1066.7,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,api,9,1239.8,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct,10,1133.3,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,direct_newconn,10,1010.2,10
+months3,20261202_041523,PostgreSQL,Top 10 pickup zones,87,api,10,1269.5,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,api,1,369.1,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct_newconn,1,195.3,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct,1,171.4,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct,2,140.2,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct_newconn,2,171.4,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,api,2,446.3,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct,3,182.2,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct_newconn,3,208.0,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,api,3,397.2,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct,4,170.1,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct_newconn,4,172.7,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,api,4,390.2,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,api,5,375.3,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct_newconn,5,179.8,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct,5,158.4,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct,6,158.7,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,api,6,433.5,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct_newconn,6,182.8,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct_newconn,7,165.2,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct,7,178.7,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,api,7,392.1,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct,8,140.1,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct_newconn,8,149.4,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,api,8,368.7,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct,9,158.8,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,api,9,435.7,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct_newconn,9,196.6,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct_newconn,10,174.4,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,api,10,368.3,10
+months3,20261202_041523,ClickHouse,Top 10 pickup zones,96,direct,10,147.6,10
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct,1,2681.2,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,api,1,2584.4,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct_newconn,1,2673.9,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct_newconn,2,2305.2,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct,2,2746.1,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,api,2,3071.0,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct,3,3521.6,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct_newconn,3,2327.8,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,api,3,2473.9,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct_newconn,4,2111.1,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,api,4,2222.6,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct,4,2059.0,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct,5,2075.0,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct_newconn,5,2138.5,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,api,5,2235.3,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct,6,2002.8,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,api,6,2474.5,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct_newconn,6,2090.7,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct_newconn,7,2097.8,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,api,7,2518.9,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct,7,2072.2,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,api,8,2736.1,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct,8,2115.1,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct_newconn,8,2315.1,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct,9,2077.0,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct_newconn,9,2082.1,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,api,9,2294.0,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,api,10,2288.1,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct_newconn,10,1900.7,260
+months3,20261202_041523,PostgreSQL,Trips by pickup zone,88,direct,10,1967.4,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,api,1,505.1,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct,1,304.2,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct_newconn,1,308.8,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct,2,292.9,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,api,2,577.7,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct_newconn,2,289.4,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,api,3,494.6,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct_newconn,3,296.4,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct,3,250.3,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct,4,264.2,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,api,4,539.9,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct_newconn,4,311.0,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct,5,296.5,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,api,5,497.1,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct_newconn,5,276.8,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,api,6,505.5,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct,6,251.8,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct_newconn,6,313.1,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct,7,289.4,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,api,7,536.2,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct_newconn,7,329.6,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct,8,267.7,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct_newconn,8,282.7,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,api,8,526.5,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct,9,328.4,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,api,9,549.8,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct_newconn,9,269.4,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,api,10,482.5,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct_newconn,10,314.4,260
+months3,20261202_041523,ClickHouse,Trips by pickup zone,97,direct,10,266.3,260

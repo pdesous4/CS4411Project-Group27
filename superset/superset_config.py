@@ -113,6 +113,18 @@ SUPERSET_WEBSERVER_TIMEOUT = 300
 SQLLAB_TIMEOUT = 300
 
 # --------------------------------------------------------------------------
+# Features used by the demo (scripts/bootstrap.py sets them up)
+# --------------------------------------------------------------------------
+FEATURE_FLAGS = {
+    # Jinja templating in SQL Lab and virtual datasets, e.g. {{ current_username() }},
+    # {{ filter_values('pickup_borough') }}, {{ url_param('x') }}
+    "ENABLE_TEMPLATE_PROCESSING": True,
+}
+# Exposes /api/v1/security/roles/ and /users/ so bootstrap.py can create the
+# row-level-security demo role and user through the REST API.
+FAB_ADD_SECURITY_API = True
+
+# --------------------------------------------------------------------------
 # Local-only conveniences
 # --------------------------------------------------------------------------
 # Content-Security-Policy headers are meant for production HTTPS deployments.

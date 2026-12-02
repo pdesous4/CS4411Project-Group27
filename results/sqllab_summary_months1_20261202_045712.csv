@@ -1,0 +1,33 @@
+label,query,backend,mode,n,median_ms,mean_ms,p95_ms,min_ms,max_ms,submit_median_ms,done_median_ms,queue_median_ms,exec_median_ms
+months1,Total trips,PostgreSQL,sync,10,361.2,403.3,605.3,318.7,651.7,,,,
+months1,Total trips,PostgreSQL,async,10,520.5,528.6,678.9,417.2,685.4,116.3,461.6,66.8,240.6
+months1,Total trips,ClickHouse,sync,10,434.9,394.7,492.8,248.4,500.7,,,,
+months1,Total trips,ClickHouse,async,10,368.9,415.5,574.6,314.3,575.1,116.7,308.6,63.5,134.6
+months1,Trips per day,PostgreSQL,sync,10,1895.6,1941.5,2219.4,1761.0,2354.2,,,,
+months1,Trips per day,PostgreSQL,async,10,2023.1,2103.9,2500.9,1873.4,2513.8,118.8,1972.3,65.5,1765.5
+months1,Trips per day,ClickHouse,sync,10,292.8,364.8,640.1,234.7,655.1,,,,
+months1,Trips per day,ClickHouse,async,10,380.7,439.2,662.0,331.6,683.2,133.9,327.8,73.8,151.6
+months1,Trips by hour of day,PostgreSQL,sync,10,2430.9,2525.0,2870.9,2272.7,2949.5,,,,
+months1,Trips by hour of day,PostgreSQL,async,10,2698.2,2761.8,3042.2,2507.5,3054.8,117.6,2616.1,65.8,2432.0
+months1,Trips by hour of day,ClickHouse,sync,10,263.7,288.1,369.4,235.5,383.1,,,,
+months1,Trips by hour of day,ClickHouse,async,10,339.6,353.7,431.1,318.1,431.1,110.7,288.6,64.9,132.2
+months1,"Trip distance distribution (1-mile bins, 30 = 30+)",PostgreSQL,sync,10,582.9,615.9,786.4,528.5,864.3,,,,
+months1,"Trip distance distribution (1-mile bins, 30 = 30+)",PostgreSQL,async,10,752.5,822.8,1049.5,649.5,1072.6,117.7,705.0,66.7,539.4
+months1,"Trip distance distribution (1-mile bins, 30 = 30+)",ClickHouse,sync,10,324.1,355.6,518.7,258.1,562.9,,,,
+months1,"Trip distance distribution (1-mile bins, 30 = 30+)",ClickHouse,async,10,438.5,496.5,783.8,327.3,786.0,118.2,391.9,67.8,163.1
+months1,Average fare by pickup borough,PostgreSQL,sync,10,905.3,900.5,1008.5,783.3,1042.4,,,,
+months1,Average fare by pickup borough,PostgreSQL,async,10,1022.3,1039.2,1174.6,923.5,1197.1,116.6,970.6,67.1,785.8
+months1,Average fare by pickup borough,ClickHouse,sync,10,333.3,333.5,378.5,290.6,393.8,,,,
+months1,Average fare by pickup borough,ClickHouse,async,10,490.0,462.1,522.7,343.2,532.7,119.6,427.5,71.1,181.1
+months1,Tip % by payment type,PostgreSQL,sync,10,793.0,810.7,920.3,712.7,961.2,,,,
+months1,Tip % by payment type,PostgreSQL,async,10,906.3,1062.2,1834.5,785.7,1968.3,108.4,856.9,60.6,647.6
+months1,Tip % by payment type,ClickHouse,sync,10,288.5,318.3,445.6,274.5,519.0,,,,
+months1,Tip % by payment type,ClickHouse,async,10,507.1,504.1,581.7,439.2,627.6,108.7,444.9,63.4,182.2
+months1,Top 10 pickup zones,PostgreSQL,sync,10,667.2,696.2,813.7,626.5,862.9,,,,
+months1,Top 10 pickup zones,PostgreSQL,async,10,843.2,871.1,972.1,791.3,987.0,126.8,793.4,65.5,565.0
+months1,Top 10 pickup zones,ClickHouse,sync,10,302.2,309.2,362.0,263.8,370.1,,,,
+months1,Top 10 pickup zones,ClickHouse,async,10,462.2,461.6,562.1,324.8,588.1,111.0,410.6,65.5,167.3
+months1,Trips by pickup zone,PostgreSQL,sync,10,1064.7,1087.3,1234.9,999.0,1294.7,,,,
+months1,Trips by pickup zone,PostgreSQL,async,10,1261.0,1263.1,1442.8,1081.8,1525.1,109.8,1199.7,64.0,1042.8
+months1,Trips by pickup zone,ClickHouse,sync,10,393.1,415.2,484.5,376.7,493.4,,,,
+months1,Trips by pickup zone,ClickHouse,async,10,539.5,552.1,649.5,472.5,659.3,143.0,486.9,94.0,262.1

@@ -1,0 +1,117 @@
+[
+  {
+    "Plan": {
+      "Node Type": "Limit",
+      "Parallel Aware": false,
+      "Async Capable": false,
+      "Startup Cost": 130019.11,
+      "Total Cost": 130144.11,
+      "Plan Rows": 10000,
+      "Plan Width": 16,
+      "Actual Startup Time": 2514.485,
+      "Actual Total Time": 2528.376,
+      "Actual Rows": 31,
+      "Actual Loops": 1,
+      "Output": [
+        "(date_trunc('day'::text, t.pickup_datetime))",
+        "(count(*))"
+      ],
+      "Shared Hit Blocks": 23872,
+      "Shared Read Blocks": 45348,
+      "Shared Dirtied Blocks": 0,
+      "Shared Written Blocks": 0,
+      "Local Hit Blocks": 0,
+      "Local Read Blocks": 0,
+      "Local Dirtied Blocks": 0,
+      "Local Written Blocks": 0,
+      "Temp Read Blocks": 0,
+      "Temp Written Blocks": 0,
+      "Plans": [
+        {
+          "Node Type": "Aggregate",
+          "Strategy": "Hashed",
+          "Partial Mode": "Simple",
+          "Parent Relationship": "Outer",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 130019.11,
+          "Total Cost": 145372.47,
+          "Plan Rows": 1228269,
+          "Plan Width": 16,
+          "Actual Startup Time": 2514.483,
+          "Actual Total Time": 2528.353,
+          "Actual Rows": 31,
+          "Actual Loops": 1,
+          "Output": [
+            "(date_trunc('day'::text, t.pickup_datetime))",
+            "count(*)"
+          ],
+          "Group Key": [
+            "date_trunc('day'::text, t.pickup_datetime)"
+          ],
+          "Planned Partitions": 0,
+          "HashAgg Batches": 1,
+          "Peak Memory Usage": 49177,
+          "Disk Usage": 0,
+          "Shared Hit Blocks": 23872,
+          "Shared Read Blocks": 45348,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Seq Scan",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Relation Name": "trips",
+              "Schema": "public",
+              "Alias": "t",
+              "Startup Cost": 0.0,
+              "Total Cost": 112647.94,
+              "Plan Rows": 3474235,
+              "Plan Width": 8,
+              "Actual Startup Time": 0.122,
+              "Actual Total Time": 1604.48,
+              "Actual Rows": 3475204,
+              "Actual Loops": 1,
+              "Output": [
+                "date_trunc('day'::text, t.pickup_datetime)"
+              ],
+              "Shared Hit Blocks": 23872,
+              "Shared Read Blocks": 45348,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            }
+          ]
+        }
+      ]
+    },
+    "Planning": {
+      "Shared Hit Blocks": 0,
+      "Shared Read Blocks": 0,
+      "Shared Dirtied Blocks": 0,
+      "Shared Written Blocks": 0,
+      "Local Hit Blocks": 0,
+      "Local Read Blocks": 0,
+      "Local Dirtied Blocks": 0,
+      "Local Written Blocks": 0,
+      "Temp Read Blocks": 0,
+      "Temp Written Blocks": 0
+    },
+    "Planning Time": 0.328,
+    "Triggers": [],
+    "Execution Time": 2576.154
+  }
+]

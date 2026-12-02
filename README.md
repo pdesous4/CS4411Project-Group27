@@ -20,6 +20,8 @@ commands gives you:
 - [Step-by-step with expected output](#step-by-step-with-expected-output)
 - [Changing the data size](#changing-the-data-size)
 - [Running the benchmark](#running-the-benchmark)
+- [Experiments: what Superset adds](#experiments-what-superset-adds)
+- [Feature demos: row-level security and Jinja](#feature-demos-row-level-security-and-jinja)
 - [What's on the dashboard](#whats-on-the-dashboard)
 - [Using one dashboard with the other backend (swap step)](#swapping-a-dashboard-to-the-other-backend)
 - [Re-importing the exported dashboards](#re-importing-the-exported-dashboards)
@@ -226,7 +228,7 @@ Available months are listed on the
 ```bash
 docker compose run --rm tools python scripts/benchmark.py              # 5 reps (default)
 docker compose run --rm tools python scripts/benchmark.py --reps 10
-MONTHS=12 docker compose run --rm tools python scripts/benchmark.py    # just sets the label
+docker compose run --rm tools python scripts/benchmark.py --label test   # custom label
 ```
 
 For every chart on each dashboard the script:
@@ -244,7 +246,7 @@ Output in `results/`:
 | `benchmark_<label>_<timestamp>.csv` | one row per request: `label, timestamp, backend, chart, chart_id, mode, rep, ms, is_cached, rowcount, total_trips` |
 | `summary_<label>_<timestamp>.csv` | per chart/backend/mode: `reps, median_ms, mean_ms, min_ms, max_ms` |
 
-`label` defaults to `months<MONTHS>`, so runs at different data sizes are easy to
+`label` defaults to `months<N>`, where N is the number of months actually loaded, so runs at different data sizes are easy to
 tell apart when you combine CSVs.
 
 Example console output (1 month, 3.48M trips, the run in `results/`):
@@ -296,6 +298,75 @@ took 110-300 ms on both backends at both sizes, since the database isn't contact
 * Postgres can skip the zone join for charts that don't use zone columns
   (*join elimination*: `LEFT JOIN` on a primary key with no columns used);
   ClickHouse always performs it. That is part of what is being compared.
+
+---
+
+## Experiments: what Superset adds
+
+The benchmark above compares backends. These scripts measure **Superset itself**:
+its overhead on top of the database, its cache, its Celery async path, and the
+SQL it generates. Each script writes CSVs to `results/` plus an
+`env_<script>_<label>_<timestamp>.json` with the machine, software versions,
+Postgres settings and table sizes.
+
+| # | Script | Question | Main output |
+|---|---|---|---|
+| E1 | `direct_sql.py` | How much time does Superset add to each chart? Same SQL timed through the chart-data API vs. directly through the same driver (persistent connection and new connection per query) | `direct_summary_*.csv`: `overhead_ms`, `overhead_pct_of_api` |
+| E2 | `benchmark.py` | What does the Redis cache save? (cold vs. warm) | `summary_*.csv` |
+| E3 | `bench_sqllab.py` | What does async execution through Celery cost compared with sync? | `sqllab_summary_*.csv`: sync vs. async, submit/queue/exec times |
+| E4 | `explain.py` | What SQL does Superset generate for each backend, and how does each DB run it? | `results/sql/<label>/*.sql` + `.diff`, `results/plans/<label>/`, `explain_*.csv` |
+| E5 | `bench_concurrency.py` | How do latency and throughput change with 1–8 simultaneous users? Superset (cold, cached) vs. direct SQL | `concurrency_summary_*.csv` |
+
+**Data sizes tested:** S = 1 month (2025-01, 3,475,204 rows), M = 3 months
+(2025-01 to 2025-03), L = 12 months (2025, 48,722,388 rows).
+
+Run everything for one size (loads the data first, ~10 min load for 12 months):
+
+```bash
+bash scripts/run_experiments.sh 1
+bash scripts/run_experiments.sh 3
+bash scripts/run_experiments.sh 12
+bash scripts/run_experiments.sh 12 --reps 10    # extra args go to every script
+```
+
+Or run one script at a time, e.g.
+
+```bash
+docker compose run --rm tools python scripts/direct_sql.py --reps 5
+docker compose run --rm tools python scripts/bench_concurrency.py --users 1 2 4 8 16 --loads 3
+bash scripts/host_info.sh       # Docker/Compose versions (not visible inside containers)
+```
+
+Notes:
+* Each `MONTHS` value is a full reload, so finish one size completely before the next.
+* `bench_concurrency.py --modes direct` opens `users × parallel` DB connections;
+  keep it under Postgres' `max_connections` (100).
+* E3 polls the query status every 50 ms (`--poll`); the SQL Lab page polls about
+  every 2 s, so users see slightly more latency than measured.
+
+---
+
+## Feature demos: row-level security and Jinja
+
+`bootstrap.py` (step 4) sets these up and checks them against SQL run directly
+on each database:
+
+* **Row-level security.** User `queens_analyst` / `queens` (change it with
+  `RLS_DEMO_USER` / `RLS_DEMO_PASSWORD` in `.env`) has the *Gamma* role plus a
+  *Queens Analyst* role with access to both `trips_enriched` datasets. The RLS
+  rule *Queens only* adds `pickup_borough = 'Queens'` to all their queries. Log
+  in as that user: both dashboards show only Queens.
+* **Jinja templating** (`ENABLE_TEMPLATE_PROCESSING` in `superset_config.py`):
+  * SQL Lab → *Saved queries* → **Trips in one borough (Jinja demo)** uses
+    `{{ borough }}` (set under *Parameters*) and `{{ current_username() }}`.
+  * Dataset `trips_jinja_borough` uses `{{ filter_values('pickup_borough') }}`
+    to put a borough filter *inside* its own SQL. Open the chart
+    *Trips by borough, Jinja filter pushdown*, add a borough filter, and choose
+    *View query* to see the rendered SQL.
+
+These need `FAB_ADD_SECURITY_API` and the feature flag from `superset_config.py`.
+If the stack was already running when you pulled this change, restart it:
+`docker compose restart superset superset-worker superset-beat`.
 
 ---
 
@@ -415,7 +486,14 @@ CS4411Proj/
 ├── scripts/                    # run with: docker compose run --rm tools python scripts/<name>.py
 │   ├── load_data.py            # download Parquet/CSV -> create schemas -> load PG + CH -> row counts
 │   ├── bootstrap.py            # superset init + REST API: DBs, datasets, charts, dashboards, export, verify
-│   ├── benchmark.py            # time each chart, cold vs warm cache, N reps -> results/*.csv
+│   ├── benchmark.py            # E2: time each chart, cold vs warm cache, N reps -> results/*.csv
+│   ├── direct_sql.py           # E1: chart-data API vs. the same SQL run directly (Superset overhead)
+│   ├── bench_sqllab.py         # E3: SQL Lab sync vs. async (Celery)
+│   ├── explain.py              # E4: generated SQL per backend + EXPLAIN plans
+│   ├── bench_concurrency.py    # E5: concurrent users, Superset vs. direct
+│   ├── common.py               # shared helpers + environment capture
+│   ├── run_experiments.sh      # host: load one size and run E1-E5
+│   ├── host_info.sh            # host: Docker/Compose versions, CPU, RAM
 │   ├── import_dashboards.py    # re-import dashboards/*.zip
 │   └── superset_api.py         # small REST client (login, CSRF, GET/POST/PUT/DELETE)
 ├── dashboards/                 # exported dashboard ZIPs (re-importable)

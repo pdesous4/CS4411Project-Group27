@@ -1,0 +1,61 @@
+Limit  (cost=278507.76..279490.41 rows=1912 width=16) (actual time=1234.854..1245.383 rows=31 loops=1)
+  Output: (LEAST(floor(t.trip_distance), '30'::double precision)), (count(*))
+  Buffers: shared hit=60080 read=161316
+  ->  Finalize GroupAggregate  (cost=278507.76..279490.41 rows=1912 width=16) (actual time=1234.852..1245.375 rows=31 loops=1)
+        Output: (LEAST(floor(t.trip_distance), '30'::double precision)), count(*)
+        Group Key: (LEAST(floor(t.trip_distance), '30'::double precision))
+        Buffers: shared hit=60080 read=161316
+        ->  Gather Merge  (cost=278507.76..279423.49 rows=7648 width=16) (actual time=1234.840..1245.235 rows=155 loops=1)
+              Output: (LEAST(floor(t.trip_distance), '30'::double precision)), (PARTIAL count(*))
+              Workers Planned: 4
+              Workers Launched: 4
+              Buffers: shared hit=60080 read=161316
+              ->  Sort  (cost=277507.70..277512.48 rows=1912 width=16) (actual time=1224.945..1224.956 rows=31 loops=5)
+                    Output: (LEAST(floor(t.trip_distance), '30'::double precision)), (PARTIAL count(*))
+                    Sort Key: (LEAST(floor(t.trip_distance), '30'::double precision))
+                    Sort Method: quicksort  Memory: 26kB
+                    Buffers: shared hit=60080 read=161316
+                    Worker 0:  actual time=1222.190..1222.194 rows=31 loops=1
+                      Sort Method: quicksort  Memory: 26kB
+                      Buffers: shared hit=12699 read=32857
+                    Worker 1:  actual time=1221.429..1221.433 rows=31 loops=1
+                      Sort Method: quicksort  Memory: 26kB
+                      Buffers: shared hit=11675 read=32848
+                    Worker 2:  actual time=1223.707..1223.710 rows=31 loops=1
+                      Sort Method: quicksort  Memory: 26kB
+                      Buffers: shared hit=11485 read=32846
+                    Worker 3:  actual time=1223.262..1223.295 rows=31 loops=1
+                      Sort Method: quicksort  Memory: 26kB
+                      Buffers: shared hit=12027 read=30878
+                    ->  Partial HashAggregate  (cost=277374.80..277403.48 rows=1912 width=16) (actual time=1224.779..1224.811 rows=31 loops=5)
+                          Output: (LEAST(floor(t.trip_distance), '30'::double precision)), PARTIAL count(*)
+                          Group Key: LEAST(floor(t.trip_distance), '30'::double precision)
+                          Batches: 1  Memory Usage: 121kB
+                          Buffers: shared hit=60048 read=161316
+                          Worker 0:  actual time=1222.030..1222.052 rows=31 loops=1
+                            Batches: 1  Memory Usage: 121kB
+                            Buffers: shared hit=12691 read=32857
+                          Worker 1:  actual time=1221.231..1221.260 rows=31 loops=1
+                            Batches: 1  Memory Usage: 121kB
+                            Buffers: shared hit=11667 read=32848
+                          Worker 2:  actual time=1223.529..1223.550 rows=31 loops=1
+                            Batches: 1  Memory Usage: 121kB
+                            Buffers: shared hit=11477 read=32846
+                          Worker 3:  actual time=1223.062..1223.114 rows=31 loops=1
+                            Batches: 1  Memory Usage: 121kB
+                            Buffers: shared hit=12019 read=30878
+                          ->  Parallel Seq Scan on public.trips t  (cost=0.00..263372.10 rows=2800540 width=8) (actual time=0.057..705.570 rows=2239588 loops=5)
+                                Output: LEAST(floor(t.trip_distance), '30'::double precision)
+                                Buffers: shared hit=60048 read=161316
+                                Worker 0:  actual time=0.035..707.603 rows=2304608 loops=1
+                                  Buffers: shared hit=12691 read=32857
+                                Worker 1:  actual time=0.073..707.931 rows=2251822 loops=1
+                                  Buffers: shared hit=11667 read=32848
+                                Worker 2:  actual time=0.081..706.458 rows=2238958 loops=1
+                                  Buffers: shared hit=11477 read=32846
+                                Worker 3:  actual time=0.088..702.674 rows=2173177 loops=1
+                                  Buffers: shared hit=12019 read=30878
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.668 ms
+Execution Time: 1245.728 ms

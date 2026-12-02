@@ -1,0 +1,63 @@
+{
+  "script": "concurrency",
+  "label": "months1",
+  "timestamp": "20261202_050213",
+  "utc": "2026-12-02T05:02:13+00:00",
+  "months_loaded": 1,
+  "first_month": "2025-01",
+  "last_month": "2025-01",
+  "machine": {
+    "cpu_model": "Intel(R) Core(TM) i9-10885H CPU @ 2.40GHz",
+    "logical_cpus": 16,
+    "mem_total_gb": 15.5,
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "arch": "x86_64"
+  },
+  "software": {
+    "python": "3.10.21",
+    "apache-superset": "6.1.0",
+    "psycopg2-binary": "2.9.9",
+    "clickhouse-connect": "0.15.1"
+  },
+  "superset_server": {
+    "gunicorn_workers": "2",
+    "gunicorn_timeout": "300"
+  },
+  "postgres": {
+    "version": "PostgreSQL 16.14 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+    "shared_buffers": "2GB",
+    "work_mem": "64MB",
+    "effective_cache_size": "4GB",
+    "max_parallel_workers_per_gather": "4",
+    "jit": "off",
+    "max_connections": "100",
+    "trips_rows": 3475204,
+    "trips_total_bytes": 676069376
+  },
+  "clickhouse": {
+    "version": "26.8.36.3",
+    "trips_rows": 3475204,
+    "trips_compressed_bytes": 109366336,
+    "trips_uncompressed_bytes": 373794971
+  },
+  "parameters": {
+    "users": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "loads": 2,
+    "parallel": 6,
+    "modes": [
+      "api_cold",
+      "api_warm",
+      "direct"
+    ],
+    "backends": [
+      "PostgreSQL",
+      "ClickHouse"
+    ],
+    "label": "months1"
+  }
+}

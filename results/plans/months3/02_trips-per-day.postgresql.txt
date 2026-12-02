@@ -1,0 +1,44 @@
+Limit  (cost=595560.47..599919.28 rows=10000 width=16) (actual time=1335.904..5586.622 rows=90 loops=1)
+  Output: (date_trunc('day'::text, t.pickup_datetime)), (count(*))
+  Buffers: shared hit=59632 read=161956
+  ->  GroupAggregate  (cost=595560.47..2034112.23 rows=3300329 width=16) (actual time=1335.902..5586.499 rows=90 loops=1)
+        Output: (date_trunc('day'::text, t.pickup_datetime)), count(*)
+        Group Key: (date_trunc('day'::text, t.pickup_datetime))
+        Buffers: shared hit=59632 read=161956
+        ->  Gather Merge  (cost=595560.47..1936847.31 rows=11202162 width=8) (actual time=1311.159..4273.567 rows=11197940 loops=1)
+              Output: (date_trunc('day'::text, t.pickup_datetime))
+              Workers Planned: 4
+              Workers Launched: 4
+              Buffers: shared hit=59632 read=161956
+              ->  Sort  (cost=594560.41..601561.76 rows=2800540 width=8) (actual time=1300.283..1500.970 rows=2239588 loops=5)
+                    Output: (date_trunc('day'::text, t.pickup_datetime))
+                    Sort Key: (date_trunc('day'::text, t.pickup_datetime))
+                    Sort Method: quicksort  Memory: 65536kB
+                    Buffers: shared hit=59632 read=161956
+                    Worker 0:  actual time=1297.518..1500.453 rows=2216888 loops=1
+                      Sort Method: quicksort  Memory: 65536kB
+                      Buffers: shared hit=11764 read=32016
+                    Worker 1:  actual time=1298.693..1497.344 rows=2235141 loops=1
+                      Sort Method: quicksort  Memory: 65536kB
+                      Buffers: shared hit=11727 read=32533
+                    Worker 2:  actual time=1293.941..1502.347 rows=2234716 loops=1
+                      Sort Method: quicksort  Memory: 65536kB
+                      Buffers: shared hit=12382 read=31904
+                    Worker 3:  actual time=1300.490..1510.192 rows=2266589 loops=1
+                      Sort Method: quicksort  Memory: 65536kB
+                      Buffers: shared hit=11514 read=33505
+                    ->  Parallel Seq Scan on public.trips t  (cost=0.00..256370.76 rows=2800540 width=8) (actual time=0.055..937.423 rows=2239588 loops=5)
+                          Output: date_trunc('day'::text, t.pickup_datetime)
+                          Buffers: shared hit=59408 read=161956
+                          Worker 0:  actual time=0.087..937.836 rows=2216888 loops=1
+                            Buffers: shared hit=11708 read=32016
+                          Worker 1:  actual time=0.038..939.640 rows=2235141 loops=1
+                            Buffers: shared hit=11671 read=32533
+                          Worker 2:  actual time=0.057..935.704 rows=2234716 loops=1
+                            Buffers: shared hit=12326 read=31904
+                          Worker 3:  actual time=0.065..938.904 rows=2266589 loops=1
+                            Buffers: shared hit=11458 read=33505
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.463 ms
+Execution Time: 5591.787 ms

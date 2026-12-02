@@ -1,0 +1,15 @@
+--- postgresql.sql
++++ clickhouse.sql
+@@ -1,4 +1,4 @@
+-SELECT DATE_TRUNC('day', pickup_datetime) AS pickup_datetime, COUNT(*) AS trip_count 
++SELECT toStartOfDay(toDateTime(`pickup_datetime`)) AS `pickup_datetime`, COUNT(*) AS `trip_count` 
+ FROM (SELECT
+     t.pickup_datetime,
+     t.dropoff_datetime,
+@@ -25,5 +25,5 @@
+     z.zone AS pickup_zone
+ FROM trips AS t
+ LEFT JOIN taxi_zones AS z ON z.location_id = t.pu_location_id
+-) AS virtual_table GROUP BY DATE_TRUNC('day', pickup_datetime) 
++) AS `virtual_table` GROUP BY `pickup_datetime`
+  LIMIT 10000

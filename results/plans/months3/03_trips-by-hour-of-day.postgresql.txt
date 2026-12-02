@@ -1,0 +1,44 @@
+Limit  (cost=624277.97..628636.78 rows=10000 width=40) (actual time=2499.966..11158.177 rows=24 loops=1)
+  Output: (EXTRACT(hour FROM t.pickup_datetime)), (count(*))
+  Buffers: shared hit=59952 read=161636, temp read=16357 written=16362
+  ->  GroupAggregate  (cost=624277.97..2062829.73 rows=3300329 width=40) (actual time=2499.963..11158.138 rows=24 loops=1)
+        Output: (EXTRACT(hour FROM t.pickup_datetime)), count(*)
+        Group Key: (EXTRACT(hour FROM t.pickup_datetime))
+        Buffers: shared hit=59952 read=161636, temp read=16357 written=16362
+        ->  Gather Merge  (cost=624277.97..1965564.81 rows=11202162 width=32) (actual time=2227.872..8128.495 rows=11197940 loops=1)
+              Output: (EXTRACT(hour FROM t.pickup_datetime))
+              Workers Planned: 4
+              Workers Launched: 4
+              Buffers: shared hit=59952 read=161636, temp read=16357 written=16362
+              ->  Sort  (cost=623277.91..630279.26 rows=2800540 width=32) (actual time=2204.085..2782.871 rows=2239588 loops=5)
+                    Output: (EXTRACT(hour FROM t.pickup_datetime))
+                    Sort Key: (EXTRACT(hour FROM t.pickup_datetime))
+                    Sort Method: external merge  Disk: 25680kB
+                    Buffers: shared hit=59952 read=161636, temp read=16357 written=16362
+                    Worker 0:  actual time=2216.056..2849.463 rows=2298772 loops=1
+                      Sort Method: external merge  Disk: 26864kB
+                      Buffers: shared hit=11952 read=33622, temp read=3358 written=3359
+                    Worker 1:  actual time=2215.022..2800.863 rows=2253844 loops=1
+                      Sort Method: external merge  Disk: 26328kB
+                      Buffers: shared hit=12318 read=32268, temp read=3291 written=3292
+                    Worker 2:  actual time=2202.302..2773.969 rows=2234991 loops=1
+                      Sort Method: external merge  Disk: 26120kB
+                      Buffers: shared hit=12771 read=31422, temp read=3265 written=3266
+                    Worker 3:  actual time=2184.268..2837.311 rows=2213559 loops=1
+                      Sort Method: external merge  Disk: 25864kB
+                      Buffers: shared hit=12073 read=31755, temp read=3233 written=3234
+                    ->  Parallel Seq Scan on public.trips t  (cost=0.00..256370.76 rows=2800540 width=32) (actual time=0.177..1230.472 rows=2239588 loops=5)
+                          Output: EXTRACT(hour FROM t.pickup_datetime)
+                          Buffers: shared hit=59728 read=161636
+                          Worker 0:  actual time=0.290..1249.727 rows=2298772 loops=1
+                            Buffers: shared hit=11896 read=33622
+                          Worker 1:  actual time=0.084..1228.324 rows=2253844 loops=1
+                            Buffers: shared hit=12262 read=32268
+                          Worker 2:  actual time=0.065..1215.983 rows=2234991 loops=1
+                            Buffers: shared hit=12715 read=31422
+                          Worker 3:  actual time=0.429..1232.536 rows=2213559 loops=1
+                            Buffers: shared hit=12017 read=31755
+Planning:
+  Buffers: shared hit=10
+Planning Time: 0.310 ms
+Execution Time: 11162.759 ms

@@ -1,0 +1,102 @@
+Limit  (cost=85578.25..85578.27 rows=8 width=16) (actual time=1032.256..1043.102 rows=8 loops=1)
+  Output: z.borough, (avg(t.fare_amount))
+  Buffers: shared hit=24647 read=44676
+  ->  Sort  (cost=85578.25..85578.27 rows=8 width=16) (actual time=1032.254..1043.098 rows=8 loops=1)
+        Output: z.borough, (avg(t.fare_amount))
+        Sort Key: (avg(t.fare_amount)) DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=24647 read=44676
+        ->  Finalize GroupAggregate  (cost=85574.04..85578.13 rows=8 width=16) (actual time=1032.178..1043.066 rows=8 loops=1)
+              Output: z.borough, avg(t.fare_amount)
+              Group Key: z.borough
+              Buffers: shared hit=24647 read=44676
+              ->  Gather Merge  (cost=85574.04..85577.87 rows=32 width=40) (actual time=1032.159..1043.025 rows=40 loops=1)
+                    Output: z.borough, (PARTIAL avg(t.fare_amount))
+                    Workers Planned: 4
+                    Workers Launched: 4
+                    Buffers: shared hit=24647 read=44676
+                    ->  Sort  (cost=84573.98..84574.00 rows=8 width=40) (actual time=1019.144..1019.148 rows=8 loops=5)
+                          Output: z.borough, (PARTIAL avg(t.fare_amount))
+                          Sort Key: z.borough
+                          Sort Method: quicksort  Memory: 25kB
+                          Buffers: shared hit=24647 read=44676
+                          Worker 0:  actual time=1014.387..1014.391 rows=8 loops=1
+                            Sort Method: quicksort  Memory: 25kB
+                            Buffers: shared hit=5035 read=8960
+                          Worker 1:  actual time=1015.568..1015.572 rows=8 loops=1
+                            Sort Method: quicksort  Memory: 25kB
+                            Buffers: shared hit=4612 read=8712
+                          Worker 2:  actual time=1016.681..1016.686 rows=8 loops=1
+                            Sort Method: quicksort  Memory: 25kB
+                            Buffers: shared hit=4986 read=8520
+                          Worker 3:  actual time=1017.610..1017.614 rows=8 loops=1
+                            Sort Method: quicksort  Memory: 25kB
+                            Buffers: shared hit=4762 read=8856
+                          ->  Partial HashAggregate  (cost=84573.78..84573.86 rows=8 width=40) (actual time=1018.900..1018.906 rows=8 loops=5)
+                                Output: z.borough, PARTIAL avg(t.fare_amount)
+                                Group Key: z.borough
+                                Batches: 1  Memory Usage: 24kB
+                                Buffers: shared hit=24615 read=44676
+                                Worker 0:  actual time=1014.091..1014.096 rows=8 loops=1
+                                  Batches: 1  Memory Usage: 24kB
+                                  Buffers: shared hit=5027 read=8960
+                                Worker 1:  actual time=1015.247..1015.252 rows=8 loops=1
+                                  Batches: 1  Memory Usage: 24kB
+                                  Buffers: shared hit=4604 read=8712
+                                Worker 2:  actual time=1016.414..1016.420 rows=8 loops=1
+                                  Batches: 1  Memory Usage: 24kB
+                                  Buffers: shared hit=4978 read=8520
+                                Worker 3:  actual time=1017.355..1017.361 rows=8 loops=1
+                                  Batches: 1  Memory Usage: 24kB
+                                  Buffers: shared hit=4754 read=8856
+                                ->  Hash Left Join  (cost=8.96..80230.99 rows=868559 width=16) (actual time=0.830..661.156 rows=695041 loops=5)
+                                      Output: z.borough, t.fare_amount
+                                      Inner Unique: true
+                                      Hash Cond: (t.pu_location_id = z.location_id)
+                                      Buffers: shared hit=24615 read=44676
+                                      Worker 0:  actual time=1.072..661.240 rows=702316 loops=1
+                                        Buffers: shared hit=5027 read=8960
+                                      Worker 1:  actual time=0.892..652.688 rows=667488 loops=1
+                                        Buffers: shared hit=4604 read=8712
+                                      Worker 2:  actual time=1.145..659.965 rows=677066 loops=1
+                                        Buffers: shared hit=4978 read=8520
+                                      Worker 3:  actual time=0.672..659.495 rows=681820 loops=1
+                                        Buffers: shared hit=4754 read=8856
+                                      ->  Parallel Seq Scan on public.trips t  (cost=0.00..77905.59 rows=868559 width=10) (actual time=0.120..218.991 rows=695041 loops=5)
+                                            Output: t.vendor_id, t.pickup_datetime, t.dropoff_datetime, t.passenger_count, t.trip_distance, t.ratecode_id, t.store_and_fwd_flag, t.pu_location_id, t.do_location_id, t.payment_type, t.fare_amount, t.extra, t.mta_tax, t.tip_amount, t.tolls_amount, t.improvement_surcharge, t.total_amount, t.congestion_surcharge, t.airport_fee, t.cbd_congestion_fee
+                                            Buffers: shared hit=24544 read=44676
+                                            Worker 0:  actual time=0.093..223.698 rows=702316 loops=1
+                                              Buffers: shared hit=5010 read=8960
+                                            Worker 1:  actual time=0.124..217.285 rows=667488 loops=1
+                                              Buffers: shared hit=4587 read=8712
+                                            Worker 2:  actual time=0.203..221.582 rows=677066 loops=1
+                                              Buffers: shared hit=4961 read=8520
+                                            Worker 3:  actual time=0.090..217.339 rows=681820 loops=1
+                                              Buffers: shared hit=4737 read=8856
+                                      ->  Hash  (cost=5.65..5.65 rows=265 width=10) (actual time=0.302..0.303 rows=265 loops=5)
+                                            Output: z.borough, z.location_id
+                                            Buckets: 1024  Batches: 1  Memory Usage: 20kB
+                                            Buffers: shared hit=15
+                                            Worker 0:  actual time=0.350..0.352 rows=265 loops=1
+                                              Buffers: shared hit=3
+                                            Worker 1:  actual time=0.261..0.262 rows=265 loops=1
+                                              Buffers: shared hit=3
+                                            Worker 2:  actual time=0.424..0.425 rows=265 loops=1
+                                              Buffers: shared hit=3
+                                            Worker 3:  actual time=0.251..0.252 rows=265 loops=1
+                                              Buffers: shared hit=3
+                                            ->  Seq Scan on public.taxi_zones z  (cost=0.00..5.65 rows=265 width=10) (actual time=0.068..0.156 rows=265 loops=5)
+                                                  Output: z.borough, z.location_id
+                                                  Buffers: shared hit=15
+                                                  Worker 0:  actual time=0.050..0.134 rows=265 loops=1
+                                                    Buffers: shared hit=3
+                                                  Worker 1:  actual time=0.070..0.142 rows=265 loops=1
+                                                    Buffers: shared hit=3
+                                                  Worker 2:  actual time=0.160..0.287 rows=265 loops=1
+                                                    Buffers: shared hit=3
+                                                  Worker 3:  actual time=0.047..0.124 rows=265 loops=1
+                                                    Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=66
+Planning Time: 2.152 ms
+Execution Time: 1043.911 ms

@@ -204,14 +204,21 @@ def fig_scaling(totals, trips):
         b = t[t.backend == backend].sort_values("rows")
         for col, style, name in (("api", "-", "Superset"), ("db", "--", "direct")):
             ax.plot(b.rows, b[col] / 1000, style, color=COLOR[backend], marker="o")
+            # the two PostgreSQL lines end close together: push them apart
+            dy = {("PostgreSQL", "api"): 5, ("PostgreSQL", "db"): -5}.get((backend, col), 0)
             ax.annotate(f"{backend} {name}", (b.rows.iloc[-1], b[col].iloc[-1] / 1000),
-                        xytext=(5, 0), textcoords="offset points", va="center",
+                        xytext=(5, dy), textcoords="offset points", va="center",
                         fontsize=7, color=INK2)
         ax.plot(b.rows, b.cached / 1000, ":", color=COLOR[backend], marker="s", markersize=4)
-    ax.annotate("cached (both)", (t.rows.max(), t.cached.max() / 1000), xytext=(5, 0),
+    last = t[t.rows == t.rows.max()]
+    ax.annotate("cached (both)", (t.rows.max(), last.cached.mean() / 1000), xytext=(5, 0),
                 textcoords="offset points", va="center", fontsize=7, color=INK2)
+    ticks = sorted(t.rows.unique())
     ax.set_xscale("log")
     ax.set_yscale("log")
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([f"{r / 1e6:.1f}M" for r in ticks])
+    ax.xaxis.set_minor_locator(plt.NullLocator())
     ax.set_xlabel("Trips in the database")
     ax.set_ylabel("Whole dashboard (s, log)")
     ax.set_title("Dashboard time vs. data size", loc="left", color=INK)
@@ -308,6 +315,13 @@ def fig_speedup(summary):
 # ---------------------------------------------------------------------------
 # Tables (LaTeX bodies to \input inside a tabular)
 # ---------------------------------------------------------------------------
+def tex(text):
+    """Escape LaTeX special characters in labels (e.g. the % in "Tip % by payment type")."""
+    for ch in "%&#_$":
+        text = text.replace(ch, "\\" + ch)
+    return text
+
+
 def write_table(name, lines):
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, name), "w") as f:
@@ -335,7 +349,7 @@ def tables(totals, trips, explain):
     if not e.empty:
         lines = []
         for _, r in e.iterrows():
-            lines.append(f"{short(r.chart)} & {'yes' if r.pg_join_eliminated else 'no'} & "
+            lines.append(f"{tex(short(r.chart))} & {'yes' if r.pg_join_eliminated else 'no'} & "
                          f"{r.pg_execution_ms / 1000:.2f} & {r.ch_duration_ms / 1000:.2f} & "
                          f"{r.ch_read_bytes / 1e6:,.0f} \\\\")
         write_table("tab_explain.tex", lines)

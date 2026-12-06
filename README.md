@@ -66,6 +66,9 @@ git clone https://github.com/pdesous4/CS4411Project-Group27.git && cd CS4411Proj
 cp .env.example .env
 sed -i.bak "s|^SUPERSET_SECRET_KEY=.*|SUPERSET_SECRET_KEY=$(openssl rand -base64 42)|" .env && rm .env.bak
 
+# (optional) check Docker, its memory, free disk, ports and .env before starting
+bash scripts/preflight.sh
+
 # 2. start the stack (first run builds the image: ~2 min; then ~80 s to become healthy)
 docker compose up -d --build --wait
 
@@ -452,6 +455,10 @@ password from `.env` when prompted (exports never contain passwords).
 
 ## Troubleshooting
 
+Run `bash scripts/preflight.sh` first: it checks most of the setup causes below
+(Docker not running, `.env` or secret key missing, too little memory or disk,
+ports taken) and says what to change.
+
 | Symptom | Cause / fix |
 |---|---|
 | `docker: command not found` in WSL | Enable Docker Desktop → Settings → Resources → WSL Integration for your distro. |
@@ -503,6 +510,7 @@ CS4411Project-Group27/
 │   ├── common.py               # shared helpers + environment capture
 │   ├── run_experiments.sh      # host: load one size and run E1-E5
 │   ├── host_info.sh            # host: Docker/Compose versions, CPU, RAM
+│   ├── preflight.sh            # host: check Docker, memory, disk, ports, .env before starting
 │   ├── import_dashboards.py    # re-import dashboards/*.zip
 │   └── superset_api.py         # small REST client (login, CSRF, GET/POST/PUT/DELETE)
 ├── dashboards/                 # exported dashboard ZIPs (re-importable)

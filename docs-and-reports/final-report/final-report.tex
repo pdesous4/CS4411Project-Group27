@@ -699,8 +699,8 @@ the most about Superset.
         reported mismatches that were not errors: PostgreSQL sorts \texttt{NULL}s first in
         descending order and ClickHouse last, queries without \texttt{ORDER BY} returned rows
         in different orders, and floating-point averages differed in the last digits because
-        the engines add in different orders. Results are now compared as sorted sets rounded
-        to six decimals, and all eight charts match.
+        the engines add in different orders. Results are now compared as sorted sets with
+        floats compared within a small tolerance, and all eight charts match.
   \item \textbf{Exported dashboards have no passwords.} Superset masks database passwords in
         exported ZIP files, so an import creates connections that cannot log in. Our import
         script supplies the passwords in the API's \texttt{passwords} field, keyed by the
@@ -722,11 +722,19 @@ bash scripts/run_experiments.sh 1 --reps 10     # and 3, 12
 \end{lstlisting}
 All image and driver versions are pinned, dashboards are exported as importable ZIP files,
 and every result file has a matching JSON file with the machine and software details.
-As a replication check, the repository was cloned fresh from GitHub and compared with the
-working copy used for the experiments: the tracked files are identical, every variable that
-\texttt{docker-compose.yml} reads is defined in \texttt{.env.example}, and all Python and shell
-scripts parse without errors. The problems we hit while setting up the stack, and how each
-was fixed, are listed in \texttt{CHALLENGES.md} and in Section~\ref{sec:challenges}.
+As a clean-install replication test, the quick start above was replayed from a fresh clone
+of the GitHub repository, as a separate Compose project with its own empty volumes, a new
+\texttt{.env}, an uncached image build and one month of
+data. Starting the stack took about two minutes, loading 3.5 million trips into both
+databases about one and a half, and the benchmark ran unchanged. One problem surfaced: the
+bootstrap check intermittently reported that one chart differed between the backends. One
+zone's average fare is exactly 31.7468125; PostgreSQL returned it as
+$31.746812499\ldots$ and ClickHouse as $31.746812500\ldots$, which round to different values
+at six decimals, and because the summation order changes between runs the check passed on
+some runs and failed on others. Rounding was replaced by a comparison within a relative
+tolerance of $10^{-9}$, after which every check passed on the clean install (all eight charts,
+asynchronous SQL Lab, row-level security and Jinja). This and the other setup problems are
+documented in \texttt{CHALLENGES.md} and Section~\ref{sec:challenges}.
 
 % =====================================================================
 \section{Conclusion}

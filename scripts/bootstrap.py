@@ -25,6 +25,7 @@ Re-running is safe: objects created by a previous run are deleted and rebuilt.
 """
 import argparse
 import json
+import math
 import os
 import subprocess
 import time
@@ -482,15 +483,38 @@ def build_backend(api, backend):
 # Step 3: verification - run every chart query on both backends
 # ---------------------------------------------------------------------------
 def normalize(rows):
-    """Make two result sets comparable: same row order, floats rounded.
+    """Put a result set in a fixed row order so two backends can be compared.
 
     Row order can legitimately differ (e.g. Postgres sorts NULLs first in
-    DESC order, ClickHouse last), and floating-point sums can differ in the
-    last digits because the databases add numbers in a different order.
+    DESC order, ClickHouse last). Floats are rounded only to build the sort
+    key; the values themselves are compared with a tolerance in same_rows().
     """
-    def clean(v):
-        return round(v, 6) if isinstance(v, float) else v
-    return sorted((tuple(clean(v) for v in row.values()) for row in rows), key=repr)
+    def key(row):
+        return repr(tuple(round(v, 3) if isinstance(v, float) else v for v in row))
+    return sorted((tuple(row.values()) for row in rows), key=key)
+
+
+def same_rows(a, b):
+    """True if two result sets are equal up to row order and float noise.
+
+    Floating-point sums differ in the last digits because the databases add
+    numbers in a different order, and that order can change between runs.
+    Rounding both sides is not enough: a value that sits on a rounding
+    boundary (e.g. 31.7468125 at 6 decimals) can round either way.
+    """
+    a, b = normalize(a), normalize(b)
+    if len(a) != len(b):
+        return False
+    for ra, rb in zip(a, b):
+        if len(ra) != len(rb):
+            return False
+        for x, y in zip(ra, rb):
+            if isinstance(x, float) or isinstance(y, float):
+                if x is None or y is None or not math.isclose(x, y, rel_tol=1e-9, abs_tol=1e-9):
+                    return False
+            elif x != y:
+                return False
+    return True
 
 
 def verify(api, built):
@@ -504,7 +528,7 @@ def verify(api, built):
             results[backend] = api.get(f"/api/v1/chart/{chart_id}/data/",
                                        params={"force": "true"})["result"][0]["data"]
         counts = ", ".join(f"{b}: {len(r)} rows" for b, r in results.items())
-        same = normalize(results[backends[0]]) == normalize(results[backends[1]])
+        same = same_rows(results[backends[0]], results[backends[1]])
         status = "MATCH" if same else "DIFFERENT"
         print(f"  {chart['name'][:50]:<51} {counts:<40} {status}")
         if not all(results.values()) or not same:

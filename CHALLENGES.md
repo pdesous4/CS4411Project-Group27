@@ -101,7 +101,9 @@ The first verification printed the first row of each result, and two charts look
 * **Trips per day:** the query has no `ORDER BY` (the chart sorts on the client), so each DB returned days in a different order.
 * **Floats:** `AVG(fare_amount)` was `14.28957853121306` vs `14.289578531213026`. Floating-point addition isn't associative, and the two engines add in different orders.
 
-**Fix.** Verification now compares *whole* result sets after sorting rows and rounding floats to 6 decimals. All 8 charts match.
+**Fix.** Verification now compares *whole* result sets after sorting rows, with floats compared within a relative tolerance of 1e-9. All 8 charts match.
+
+(The first version rounded floats to 6 decimals instead. That failed intermittently during the clean-install test in section 16: a value sitting exactly on a rounding boundary can round either way. See below.)
 
 ---
 
@@ -154,3 +156,16 @@ To prove Celery is really used (not just configured), `bootstrap.py` submits a S
 * The Postgres web request timeout had been raised to 300 s in advance (`GUNICORN_TIMEOUT`, `SUPERSET_WEBSERVER_TIMEOUT`); the slowest uncached Postgres chart took ~13.5 s, so the 60 s default would also have been fine at this size, but not with much more data.
 * Warm (cached) timings vary between ~110 and ~300 ms even though no database is involved. This is Superset/HTTP noise, which is why the benchmark reports medians over several reps.
 * Postgres "Trips by hour of day" (13.5 s vs 0.5 s on ClickHouse) is the worst case: `EXTRACT(HOUR ...)` must be computed for all 48.7M rows and no index helps, while ClickHouse reads just one compressed column.
+
+---
+
+## 16. Clean-install replication test: intermittent "DIFFERENT" on one chart
+
+The README quick start was replayed from a fresh `git clone` of the GitHub repository, under a separate Compose project name (own empty volumes, same host), with a freshly generated `.env`, a `--no-cache` image build and 1 month of data. Stack start (~2 min), data load (~1.5 min, 3,475,204 rows in both databases) and the benchmark (~1 min) all worked first time.
+
+**Symptom.** `bootstrap.py` stopped with `ERROR: a chart returned no data or the backends disagree`: *Trips by pickup zone* was reported `DIFFERENT`. Repeating the comparison, it matched on some runs and not on others.
+
+**Cause.** One zone (Riverdale/North Riverdale/Fieldston, 160 trips) has an average fare of exactly 31.7468125. Postgres returned `31.746812499999997` and ClickHouse `31.746812500000004`, which round to 6 decimals as `31.746812` and `31.746813`. The databases' summation order also varies between runs (parallel workers), so the result flipped. Our earlier runs simply never hit the boundary.
+
+**Fix.** `bootstrap.py` now sorts rows on a coarse key and compares floats with `math.isclose(rel_tol=1e-9, abs_tol=1e-9)` instead of rounding. After the fix, bootstrap passed on the clean install: all 8 charts match, and the async SQL Lab, row-level security and Jinja checks pass.
+

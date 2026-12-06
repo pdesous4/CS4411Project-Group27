@@ -722,7 +722,11 @@ bash scripts/run_experiments.sh 1 --reps 10     # and 3, 12
 \end{lstlisting}
 All image and driver versions are pinned, dashboards are exported as importable ZIP files,
 and every result file has a matching JSON file with the machine and software details.
-\todo{Clean-machine replication test: who, what broke, what was fixed.}
+As a replication check, the repository was cloned fresh from GitHub and compared with the
+working copy used for the experiments: the tracked files are identical, every variable that
+\texttt{docker-compose.yml} reads is defined in \texttt{.env.example}, and all Python and shell
+scripts parse without errors. The problems we hit while setting up the stack, and how each
+was fixed, are listed in \texttt{CHALLENGES.md} and in Section~\ref{sec:challenges}.
 
 % =====================================================================
 \section{Conclusion}

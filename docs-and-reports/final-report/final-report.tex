@@ -31,7 +31,8 @@
 Patrick DeSousa (251225522)\\
 \todo{Member 2 name} (\todo{student number})\\
 \todo{Member 3 name} (\todo{student number})\\
-\todo{Member 4 name} (\todo{student number})}
+\todo{Member 4 name} (\todo{student number})\\
+\todo{Member 5 name} (\todo{student number})}
 \date{December 6, 2026}
 
 \begin{document}
@@ -152,11 +153,11 @@ layout~\cite{superset}.
   \item[Redis.] One server with four logical databases in our configuration: (0) the Celery
         message broker, (1) Celery task results, (2) Superset's caches (chart data, metadata,
         filter state) and (3) results of asynchronous SQL Lab queries.
-  \item[Celery worker.] Background processes that run asynchronous SQL Lab queries (and, when
+  \item[Celery worker.] Background processes~\cite{celery} that run asynchronous SQL Lab queries (and, when
         configured, report generation and cache warm-up).
   \item[Celery beat.] A scheduler that puts periodic tasks on the queue, such as the alerts
         and reports scheduler (every minute) and log pruning.
-  \item[Analytical databases.] Here PostgreSQL~16 and ClickHouse~26.8. Superset never copies
+  \item[Analytical databases.] Here PostgreSQL~16~\cite{postgresdocs} and ClickHouse~26.8~\cite{clickhousedocs}. Superset never copies
         their data; it only sends SQL and receives result sets.
 \end{description}
 
@@ -615,7 +616,7 @@ for~\cite{cstore2005, abadi2008}. PostgreSQL stores whole rows in 8\,kB pages, s
 scan reads about 7.8\,GB per chart whichever columns the query uses. ClickHouse stores each
 column separately and read 0.1--1.0\,GB per chart (Table~\ref{tab:explain}), between 8 and
 27 times less for the charts PostgreSQL answered with a sequential scan. Since the queries are
-scans, the amount of data read largely explains the 10--93$\times$ difference in database execution time.
+scans, the amount of data read largely explains the 10--90$\times$ difference in database execution time.
 
 \paragraph{Compression.} Storing a column's values together makes them similar and therefore
 compressible: ClickHouse keeps 5.6\,GB of uncompressed column data in 1.6\,GB on disk, while
@@ -628,7 +629,7 @@ models most clearly. Both systems must compute the hour of 48.7 million timestam
 PostgreSQL evaluates the expression one tuple at a time through its iterator model, while
 ClickHouse processes blocks of thousands of values with tight loops over arrays, in the style
 of MonetDB/X100~\cite{monetdbx100, clickhouse}. The database-only gap for this chart is
-93$\times$ (13.9\,s against 0.15\,s); through Superset it shrinks to 28$\times$, because
+90$\times$ (13.9\,s against 0.15\,s); through Superset it shrinks to 28$\times$, because
 Superset's fixed overhead is added to both.
 
 \paragraph{Indexes and query plans.} PostgreSQL's optimizer still matters. It used index-only

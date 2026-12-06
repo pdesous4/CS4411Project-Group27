@@ -499,6 +499,12 @@ CS4411Proj/
 ├── dashboards/                 # exported dashboard ZIPs (re-importable)
 ├── results/                    # benchmark CSVs
 ├── data/                       # downloaded Parquet files (git-ignored)
+├── analysis/
+│   └── make_figures.py         # results/*.csv -> report figures and tables
+├── docs-and-reports/
+│   ├── final-report/           # final report (LaTeX source, figures, built PDF)
+│   ├── patrick-proposal/       # project proposal (LaTeX + PDF)
+│   └── Group27_Proposal_Word.docx
 ├── README.md
 └── CHALLENGES.md               # problems encountered and how they were solved
 ```

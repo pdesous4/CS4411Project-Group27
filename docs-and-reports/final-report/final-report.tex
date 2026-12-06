@@ -21,6 +21,14 @@
 % Red markers for unfinished parts. Search for "TODO" before submitting.
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
+% Screenshot of the running system: figures/screenshots/<file>. Until the file
+% exists a red placeholder box is printed instead, so the report still builds.
+\newcommand{\screenshot}[3]{%
+  \IfFileExists{figures/screenshots/#1}%
+    {\includegraphics[width=#2]{screenshots/#1}}%
+    {\fbox{\parbox[c][4cm][c]{#2}{\centering\textcolor{red}{[TODO: screenshot\\
+      \texttt{figures/screenshots/#1}\\ #3]}}}}}
+
 \lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, columns=fullflexible,
         frame=single, keepspaces=true, showstringspaces=false}
 
@@ -45,17 +53,17 @@ data and has no query engine: it turns each chart into SQL for an external datab
 analyze its architecture and features and measure what it adds on top of the database. Our
 deployment runs Superset 6.1.0 with Redis caching and Celery workers in front of PostgreSQL~16
 (a row store) and ClickHouse~26.8 (a column store), both loaded with the same NYC taxi data at
-3.5, 11.2 and 48.7 million trips. Superset adds a nearly fixed 200--300\,ms per chart, about
+3.5, 11.2 and 48.7 million trips. Superset adds a roughly fixed 200--300\,ms per chart
+(measured precisely on ClickHouse; noisier behind PostgreSQL's multi-second queries), about
 2\,s for an eight-chart dashboard, regardless of data size. At 48.7 million trips that is 4\%
 of the dashboard time on PostgreSQL but 33\% on ClickHouse, and 78\% on ClickHouse at the
 smallest size. The Redis cache serves the dashboard in about 0.9\,s, 59$\times$ faster than
 uncached on PostgreSQL and 6$\times$ on ClickHouse. Asynchronous execution through Celery
-costs 140--260\,ms per query. The faster the database, the more the BI layer itself matters.
+costs a median of 140--260\,ms per query. The faster the database, the more the BI layer itself matters.
 \end{abstract}
 
 \newpage
 \tableofcontents
-\newpage
 
 % =====================================================================
 \section{Introduction}
@@ -84,6 +92,19 @@ different databases, and how it behaves with several users. PostgreSQL (a row st
 ClickHouse (a column store) are the two backends we vary, loaded with identical NYC taxi
 data at three sizes.
 
+\textbf{Objectives.} The case study answers four questions:
+\begin{description}
+  \item[Q1] How much latency does Superset add on top of the database for a dashboard chart,
+        and how much does its Redis cache save? (Experiments E1 and E2.)
+  \item[Q2] How does that cost change with the data size and with the backend's storage
+        layout, and why? (E1 and E2 at three sizes, and E4.)
+  \item[Q3] What does running queries asynchronously through Celery cost? (E3.)
+  \item[Q4] How does Superset behave when several users load a dashboard at the same
+        time? (E5.)
+\end{description}
+The experiments are defined in Section~\ref{sec:experiments}, their results are in
+Section~\ref{sec:results}, and the conclusion answers each question in turn.
+
 \textbf{Contributions.}
 \begin{itemize}
   \item An end-to-end trace of a dashboard query through Superset's components
@@ -92,7 +113,7 @@ data at three sizes.
         (row-level security, Jinja templating, asynchronous SQL Lab) (Section~\ref{sec:features}).
   \item Measurements of Superset's overhead, cache, async path, generated SQL and behaviour
         under concurrent load, on two backends and three data sizes
-        (Sections~\ref{sec:method}--\ref{sec:discussion}).
+        (Sections~\mbox{\ref{sec:method}--\ref{sec:discussion}}).
   \item A repository that rebuilds the whole study with one \texttt{docker compose up} and a
         few scripts (Section~\ref{sec:repro}).
 \end{itemize}
@@ -138,19 +159,20 @@ layout~\cite{superset}.
 \end{figure}
 
 \begin{description}
-  \item[Web server.] A Python Flask application run by the gunicorn server (2 worker
+  \item[Web server.] A Python Flask~\cite{flask} application run by the gunicorn
+        server~\cite{gunicorn} (2 worker
         processes in our deployment). It serves the React single-page front end and the REST
         API (\texttt{/api/v1/...}) that the front end itself uses. Charts are rendered in the
         browser; the server only returns data.
   \item[Metadata database.] A separate PostgreSQL instance holding Superset's own state:
         users and roles, database connections (with encrypted passwords), datasets, charts,
         dashboards, saved queries, SQL Lab query history and row-level-security rules.
-  \item[Database connectors.] Superset talks to analytical databases through SQLAlchemy and a
-        Python driver (\texttt{psycopg2} for PostgreSQL, \texttt{clickhouse-connect} for
-        ClickHouse). For each database type an \emph{engine spec} class describes the dialect:
+  \item[Database connectors.] Superset talks to analytical databases through
+        SQLAlchemy~\cite{sqlalchemy} and a Python driver (\texttt{psycopg2}~\cite{psycopg2} for
+        PostgreSQL, \texttt{clickhouse-connect}~\cite{clickhouseconnect} for ClickHouse). For each database type an \emph{engine spec} class describes the dialect:
         how to truncate timestamps to a day, how to quote names, how to apply a row limit,
         and so on.
-  \item[Redis.] One server with four logical databases in our configuration: (0) the Celery
+  \item[Redis.] An in-memory key-value store~\cite{redis}; one server with four logical databases in our configuration: (0) the Celery
         message broker, (1) Celery task results, (2) Superset's caches (chart data, metadata,
         filter state) and (3) results of asynchronous SQL Lab queries.
   \item[Celery worker.] Background processes~\cite{celery} that run asynchronous SQL Lab queries (and, when
@@ -187,11 +209,14 @@ through the following steps:
   \item \textbf{Post-processing.} Optional operations run in pandas (for example pivoting,
         rolling windows, or sorting that the database did not do).
   \item \textbf{Cache store and response.} The result is stored in Redis and serialized to
-        JSON for the browser, which draws the chart with ECharts or another plugin.
+        JSON for the browser, which draws the chart with Apache ECharts~\cite{echarts} or another
+        plugin.
 \end{enumerate}
 
-Steps 1--4, 6 and 7 are the work Superset adds on top of the database; Experiment E1
-measures their cost.
+Everything except running the query inside the database is work Superset adds: steps 1--4,
+6 and 7, and in step 5 fetching the rows and converting them into a DataFrame. Experiment E1
+measures this whole cost as the API time minus the time to run the same SQL directly (opening
+the connection is counted as database time, since the direct measurement opens one too).
 
 In our deployment all seven steps run inside a web server thread, which is why dashboard
 charts are synchronous even though SQL Lab can be asynchronous. Superset's
@@ -199,7 +224,27 @@ charts are synchronous even though SQL Lab can be asynchronous. Superset's
 dashboards: the web server answers immediately with a job id, the query runs on a Celery
 worker, and the browser is told that the result is ready (by polling or a WebSocket) and then
 fetches it from the cache. This frees web server threads at the cost of the queueing overhead
-measured in Section~\ref{sec:async} for SQL Lab.
+measured in Section~\ref{sec:res-async} for SQL Lab.
+
+\subsection{Scaling out}
+\label{sec:scale-arch}
+Superset's compute tiers keep no state between requests. A web server process holds nothing
+about a user or a dashboard in memory: the login session is a signed cookie, and chart
+definitions, permissions, filter state, cached results and the status of asynchronous queries
+are read from the metadata database or Redis on every request. Any request can therefore be
+served by any process, so a deployment scales out by adding gunicorn processes, more web server
+containers behind a load balancer, and more Celery workers consuming the same queue. Celery
+beat is the exception: it must run as a single instance, or scheduled reports would be sent
+more than once.
+
+Scaling out stops at the components that every instance shares. Every chart request reads the
+metadata database (chart, dataset and permission lookups) through a connection pool of fixed
+size per process; every cache lookup and every asynchronous task goes through Redis; and every
+uncached query reaches the same analytical database. Adding web servers multiplies the load on
+these three, so they set the ceiling. Our concurrency experiment (Section~\ref{sec:res-conc})
+shows two of these limits on a single host: cached throughput bounded by two web server
+processes, and failed requests when the metadata-database pool was exhausted behind a slow
+analytical database.
 
 % =====================================================================
 \section{Features and How They Work}
@@ -220,7 +265,16 @@ ran it, which is what the query history shows and what our Experiment~E3 reads t
 asynchronous time into queueing and execution. Superset applies a row limit to SQL Lab results
 (the engine spec decides whether that is a \texttt{LIMIT} clause or a driver-side fetch limit)
 and can be configured to allow only \texttt{SELECT} statements per database, so SQL Lab can be
-opened to analysts without granting write access.
+opened to analysts without granting write access. Figure~\ref{fig:shot-sqllab} shows a query
+running asynchronously in our deployment.
+
+\begin{figure}[ht]
+  \centering
+  \screenshot{sqllab-async.png}{\textwidth}{SQL Lab running an async query on a taxi database}
+  \caption{SQL Lab in our deployment. The query is executed by a Celery worker and its result
+  is fetched from Redis.}
+  \label{fig:shot-sqllab}
+\end{figure}
 
 \subsection{Datasets, metrics and virtual datasets}
 A \emph{physical} dataset maps to a table; a \emph{virtual} dataset is a saved SQL query that
@@ -240,11 +294,33 @@ A chart stores two JSON documents: \texttt{params} (the form the user filled in,
 the chart) and \texttt{query\_context} (the query specification sent to the data API).
 Dashboards store a layout tree and their filter configuration.
 
+Charts are built in the \emph{Explore} view (Figure~\ref{fig:shot-explore}), a no-code form in
+which the user picks a dataset and a visualization type and then fills in metrics, dimensions,
+filters and a row limit. Explore sends the same chart-data request that a dashboard sends, so
+a chart returns the same data, and costs the same, in both places. Figure~\ref{fig:shot-dashboard}
+shows one of our two dashboards.
+
+\begin{figure}[ht]
+  \centering
+  \screenshot{explore.png}{\textwidth}{Explore view editing one of the dashboard's charts}
+  \caption{The Explore view: dataset and chart type on the left, metrics, dimensions and filters
+  in the middle, the rendered chart on the right.}
+  \label{fig:shot-explore}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \screenshot{dashboard-clickhouse.png}{\textwidth}{the 8-chart ClickHouse dashboard with its native filters}
+  \caption{The eight-chart dashboard on ClickHouse, with the date range and borough
+  native filters.}
+  \label{fig:shot-dashboard}
+\end{figure}
+
 The two documents can drift apart: \texttt{params} is what the Explore view and the dashboard
 use, while \texttt{query\_context} is what the chart-data API runs. Charts saved in the UI get
 both; charts created through the REST API get only what the client sends, which we had to work
 around (Section~\ref{sec:challenges}). Rendering is entirely client-side: the server returns
-rows as JSON and a visualization plugin (mostly Apache ECharts) draws them.
+rows as JSON and a visualization plugin (mostly Apache ECharts~\cite{echarts}) draws them.
 
 \subsection{Native filters}
 Dashboard-level filters (our date range and borough filters) that add conditions to the
@@ -292,14 +368,23 @@ described here but not demonstrated; they reuse the same Celery and Redis infras
 asynchronous queries, adding only the scheduler and a screenshot step.
 
 \subsection{Security: roles and row-level security (demonstrated)}
-Superset uses Flask-AppBuilder's role-based access control: built-in roles (Admin, Alpha,
+Superset uses Flask-AppBuilder's~\cite{fab} role-based access control: built-in roles (Admin, Alpha,
 Gamma) plus custom roles that grant access to individual databases or datasets. Row-level
 security (RLS) rules attach a SQL condition to a set of datasets and roles; Superset adds it
 to the \texttt{WHERE} clause of every query those users run. Our demo user
 \texttt{queens\_analyst} has the Gamma role plus a role with access to the two
 \texttt{trips\_enriched} datasets, and an RLS rule \texttt{pickup\_borough = 'Queens'}: the
 ``Total trips'' chart shows 4,643,328 for that user and 48,722,388 for the admin, on both
-backends, matching direct SQL counts.
+backends, matching direct SQL counts (Figure~\ref{fig:shot-rls}).
+
+\begin{figure}[ht]
+  \centering
+  \screenshot{rls-admin.png}{0.48\textwidth}{Total trips chart, logged in as admin}\hfill
+  \screenshot{rls-queens.png}{0.48\textwidth}{same chart, logged in as queens\_analyst}
+  \caption{Row-level security: the same ``Total trips'' chart seen by the admin (left) and by
+  \texttt{queens\_analyst} (right), whose queries Superset restricts to Queens.}
+  \label{fig:shot-rls}
+\end{figure}
 
 \subsection{REST API}
 Everything in the UI is available through the REST API (the UI uses it itself). Our whole
@@ -318,7 +403,7 @@ clauses. Not enabled in our deployment.
 % =====================================================================
 
 \subsection{Deployment}
-Docker Compose runs seven long-running services with every image and driver version pinned
+Docker Compose~\cite{compose} runs seven long-running services with every image and driver version pinned
 (Table~\ref{tab:env}): the Superset web server, Celery worker (4 processes) and beat, Redis, a
 PostgreSQL metadata database, and the two analytical databases. A one-shot
 \texttt{superset-init} service prepares the metadata database, and a \texttt{tools} container
@@ -346,9 +431,11 @@ memory than its very small defaults (\texttt{shared\_buffers} 2\,GB, \texttt{wor
 
 \subsection{Data and data sizes}
 NYC Taxi and Limousine Commission yellow-taxi trip records~\cite{tlc} plus the taxi zone
-lookup table (265 zones). The loader reads each monthly Parquet file once and inserts the same
-rows into both databases, dropping rows whose pickup time is outside the file's month. Row
-counts and several checksums match between the two databases. We test three sizes
+lookup table (265 zones). The loader reads each monthly Parquet~\cite{parquet} file once and
+inserts the same rows into both databases, dropping rows whose pickup time is outside the
+file's month (each file has a few rows with pickup times from other months or years). This removed 22 rows at size~S, 86
+at~M and 214 at~L, out of 48,722,602 rows in the twelve 2025 files (0.0004\%). Row counts and
+several checksums match between the two databases. We test three sizes
 (Table~\ref{tab:sizes}).
 
 \begin{table}[ht]
@@ -373,28 +460,31 @@ Two identical dashboards, one per backend, each with eight charts built from the
 \texttt{trips\_enriched} virtual dataset: total trips, trips per day, trips by hour of day,
 trip-distance histogram (binned in the database), average fare by borough, tip percentage by
 payment type, top ten pickup zones, and a per-zone table. Every chart returns identical
-results on both backends (after sorting rows and rounding floating-point values).
+results on both backends (compared as sorted sets, with floating-point values equal within a
+relative tolerance of $10^{-9}$).
 
 \subsection{Experiments}
+\label{sec:experiments}
 All timings are wall-clock times measured by a client script inside the Docker network.
 Each measurement is preceded by an untimed warm-up and repeated 10 times; we report
-medians and, where useful, 95th percentiles. ``Cold'' means Superset's cache is bypassed
+medians, and Figures~\ref{fig:overhead} and~\ref{fig:breakdown} show the interquartile range
+of the 10 repetitions as whiskers. ``Cold'' means Superset's cache is bypassed
 (\texttt{force=true}); the databases' own buffers stay warm.
 
 \begin{description}
-  \item[E1 Superset overhead.] For each chart, the SQL Superset generates is timed three
+  \item[E1 Superset overhead (Q1, Q2).] For each chart, the SQL Superset generates is timed three
         ways in random order: through the chart-data API with the cache bypassed, directly
         through the same Python driver on an open connection, and directly with a new
         connection per query (Superset does not keep a connection pool for analytics
         databases by default). Overhead = API time $-$ direct time.
-  \item[E2 Redis cache.] Each chart through the API with the cache bypassed (cold) and served
+  \item[E2 Redis cache (Q1, Q2).] Each chart through the API with the cache bypassed (cold) and served
         from Redis (warm).
-  \item[E3 Asynchronous execution.] The same eight queries through SQL Lab synchronously and
+  \item[E3 Asynchronous execution (Q3).] The same eight queries through SQL Lab synchronously and
         asynchronously through Celery, recording submit, queue, execution and download times.
-  \item[E4 Generated SQL.] The SQL Superset generates for each chart on each backend, the
+  \item[E4 Generated SQL (Q2).] The SQL Superset generates for each chart on each backend, the
         differences between them, PostgreSQL \texttt{EXPLAIN (ANALYZE, BUFFERS)} plans, and
         ClickHouse plans plus rows and bytes read.
-  \item[E5 Concurrent users.] 1, 2, 4 and 8 simulated users, each loading the full dashboard
+  \item[E5 Concurrent users (Q4).] 1, 2, 4 and 8 simulated users, each loading the full dashboard
         (up to six chart requests at a time, like a browser), through Superset (cold and
         cached) and directly against the database.
 \end{description}
@@ -421,7 +511,10 @@ queries is of the same size as the overhead itself.
   \centering
   \includegraphics[width=\textwidth]{fig_overhead_months12.pdf}
   \caption{Median time per chart at size L, split into database time (direct SQL) and
-  Superset overhead (chart-data API minus direct SQL). The two panels use different scales.}
+  Superset overhead (chart-data API minus direct SQL). Whiskers show the interquartile range
+  of the 10 repetitions: at the end of the blue or orange segment for direct SQL, at the end
+  of the bar for the API. Negative values mean the run-to-run variation is larger than the
+  overhead. The two panels use different scales.}
   \label{fig:overhead}
 \end{figure}
 
@@ -451,7 +544,8 @@ PostgreSQL and 6$\times$ faster on ClickHouse.
   \centering
   \includegraphics[width=\textwidth]{fig_dashboard_breakdown.pdf}
   \caption{Whole-dashboard time per data size: database time, Superset overhead (with its
-  percentage share) and the cached time.}
+  percentage share) and, under each bar, the time served from the Redis cache. Whiskers show
+  the interquartile range of the whole-dashboard API time over the 10 repetitions.}
   \label{fig:breakdown}
 \end{figure}
 
@@ -480,9 +574,10 @@ hundred milliseconds. This does not change the conclusion that the overhead is f
 
 \begin{figure}[ht]
   \centering
-  \includegraphics[width=0.62\textwidth]{fig_scaling.pdf}
+  \includegraphics[width=0.9\textwidth]{fig_scaling.pdf}
   \caption{Whole-dashboard time against the number of trips (both axes logarithmic). Solid:
-  through Superset; dashed: the same SQL directly; dotted: served from the Redis cache.}
+  through Superset; dashed: the same SQL directly; dotted: served from the Redis cache (blue
+  PostgreSQL, orange ClickHouse; the two cached lines almost coincide).}
   \label{fig:scaling}
 \end{figure}
 
@@ -500,6 +595,7 @@ worst case at every size.
 \end{figure}
 
 \subsection{Asynchronous execution through Celery (E3)}
+\label{sec:res-async}
 
 Running a query through Celery instead of in the web server added a median of 139\,ms per
 query on ClickHouse and 257\,ms on PostgreSQL at size L (Figure~\ref{fig:async}). Superset's own
@@ -527,7 +623,8 @@ day'' only the time-grain expression, identifier quoting and the \texttt{GROUP B
 
 \begin{lstlisting}
 -- PostgreSQL
-SELECT DATE_TRUNC('day', pickup_datetime) AS pickup_datetime, COUNT(*) AS trip_count
+SELECT DATE_TRUNC('day', pickup_datetime) AS pickup_datetime,
+       COUNT(*) AS trip_count
 FROM (<trips_enriched SQL>) AS virtual_table
 GROUP BY DATE_TRUNC('day', pickup_datetime) LIMIT 10000
 -- ClickHouse
@@ -573,6 +670,7 @@ tip and payment columns.
 \end{table}
 
 \subsection{Concurrent users (E5)}
+\label{sec:res-conc}
 
 Figure~\ref{fig:concurrency} shows the median time for one user to load the whole dashboard
 as more users load it at the same time. With the cache bypassed, Superset's curve follows the
@@ -679,7 +777,7 @@ caused failures behind the slow backend).
 \section{Implementation Challenges}
 \label{sec:challenges}
 % =====================================================================
-The repository's \texttt{CHALLENGES.md} records fifteen problems we met; these five taught us
+The repository's \texttt{CHALLENGES.md} records sixteen problems we met; these five taught us
 the most about Superset.
 
 \begin{enumerate}
@@ -690,7 +788,7 @@ the most about Superset.
   \item \textbf{The lean image.} Since version 4.1 the official image ships with no database
         drivers, and since 5.x its packages live in a \texttt{uv}-managed virtual environment
         that has no \texttt{pip}. Our Dockerfile installs the drivers with
-        \texttt{uv pip install --python /app/.venv/bin/python}.
+        \texttt{uv pip install -{}-python /app/.venv/bin/python}.
   \item \textbf{Charts created through the API have no query context.} The UI saves both
         \texttt{params} and \texttt{query\_context}; the REST API saves only what it is sent,
         and a chart without a \texttt{query\_context} cannot be run through the chart-data
@@ -749,6 +847,15 @@ aggregates (up to 28$\times$ per chart here), and should then turn to Superset's
 (cache timeouts, web server processes and connection pools) rather than the database for
 further improvements. For dashboards whose data changes rarely, the Redis cache matters more
 than either choice.
+
+In terms of our four questions: (Q1) Superset adds about 200--300\,ms per chart, and its cache
+serves the whole dashboard in under a second; (Q2) that cost does not grow with the data, so
+its share of the wait depends on the backend, from 4\% behind PostgreSQL to 33--78\% behind
+ClickHouse, whose columnar storage reads 8--27 times less data; (Q3) running a query through
+Celery costs a median of 140--260\,ms and buys robustness for long queries rather than speed;
+(Q4) under concurrent load the database is the bottleneck for uncached dashboards, while
+cached loads are limited by the web server processes and, behind a slow backend, by the
+metadata-database connection pool.
 
 \bibliographystyle{plain}
 \bibliography{references}

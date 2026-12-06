@@ -10,8 +10,8 @@ that have not been run yet.
 
 Output (vector PDF for LaTeX + PNG preview):
   docs-and-reports/final-report/figures/
-    fig_overhead_months12      E1  per chart: database time + Superset overhead
-    fig_dashboard_breakdown    E1+E2  whole dashboard per size: DB / overhead / cached
+    fig_overhead_months12      E1  per chart: database time + Superset overhead (IQR whiskers)
+    fig_dashboard_breakdown    E1+E2  whole dashboard per size: DB / overhead / cached (IQR whiskers)
     fig_scaling                E1+E2  whole-dashboard time vs. rows
     fig_async                  E3  async - sync vs. query length
     fig_concurrency_latency    E5  dashboard load time vs. users
@@ -109,6 +109,21 @@ def save(fig, name):
     print(f"  {name}")
 
 
+def iqr(series):
+    """(25th, 75th) percentile of a series of repetitions."""
+    return series.quantile(0.25), series.quantile(0.75)
+
+
+def whisker(ax, center, lo, hi, horizontal=True):
+    """Thin I-shaped whisker from lo to hi at `center` (a bar's position)."""
+    kw = dict(color=INK, linewidth=0.9, capsize=2.5, capthick=0.9, fmt="none", zorder=3)
+    mid, err = (lo + hi) / 2, [[(hi - lo) / 2], [(hi - lo) / 2]]
+    if horizontal:
+        ax.errorbar(mid, center, xerr=err, **kw)
+    else:
+        ax.errorbar(center, mid, yerr=err, **kw)
+
+
 def fmt_ms(v):
     return f"{v / 1000:.1f} s" if v >= 1000 else f"{v:.0f} ms"
 
@@ -116,8 +131,9 @@ def fmt_ms(v):
 # ---------------------------------------------------------------------------
 # Figures
 # ---------------------------------------------------------------------------
-def fig_overhead(direct, label="months12"):
+def fig_overhead(direct, raw, label="months12"):
     d = direct[direct.label == label]
+    r = raw[raw.label == label] if not raw.empty else raw
     if d.empty:
         return
     charts = list(dict.fromkeys(d.chart))
@@ -130,19 +146,29 @@ def fig_overhead(direct, label="months12"):
         ax.barh(y, db, color=COLOR[backend], height=0.62, label="Database")
         ax.barh(y, over, left=db, color=OVERHEAD, height=0.62, label="Superset overhead",
                 edgecolor="white", linewidth=1)
-        for yi, total, o in zip(y, db + over, b.overhead_ms):
+        ends = (db + over).copy()
+        if not r.empty:
+            # spread over the 10 repetitions: API time at the bar's end, direct time
+            # at the end of the database segment
+            for yi, chart in zip(y, charts):
+                rc = r[(r.backend == backend) & (r.chart == chart)]
+                for method in ("api", "direct_newconn"):
+                    lo, hi = iqr(rc[rc["method"] == method].ms)
+                    whisker(ax, yi, lo, hi)
+                    ends[chart] = max(ends[chart], hi)
+        for yi, total, o in zip(y, ends, b.overhead_ms):
             ax.text(total, yi, f"  {o:+.0f} ms".replace("-", "\u2212"), va="center",
                     fontsize=7, color=INK2)
         ax.set_title(f"{backend}", color=INK, loc="left")
         ax.set_xlabel("Median time per chart (ms)")
         ax.grid(axis="y", visible=False)
-        ax.set_xlim(0, (db + over).max() * 1.3)
+        ax.set_xlim(0, ends.max() * 1.3)
     axes[0].set_yticks(list(range(len(charts))[::-1]), [short(c) for c in charts])
     handles, names = axes[0].get_legend_handles_labels()
     fig.legend(handles, names, loc="lower center", ncol=2, fontsize=7.5,
                bbox_to_anchor=(0.5, -0.13))
     fig.suptitle(f"Where a chart's time goes, {SIZE[label]} (panels use different scales)",
-                 x=0.01, ha="left", fontsize=9.5, color=INK)
+                 x=0.01, y=1.05, ha="left", fontsize=9.5, color=INK)
     save(fig, f"fig_overhead_{label}")
 
 
@@ -163,7 +189,7 @@ def dashboard_totals(direct, summary):
     return t
 
 
-def fig_dashboard_breakdown(totals):
+def fig_dashboard_breakdown(totals, raw):
     if totals.empty:
         return
     labels = [lb for lb in LABELS if lb in set(totals.label)]
@@ -174,20 +200,29 @@ def fig_dashboard_breakdown(totals):
         ax.bar(x, t.db / 1000, color=COLOR[backend], width=0.6, label="Database")
         ax.bar(x, t.overhead.clip(lower=0) / 1000, bottom=t.db / 1000, color=OVERHEAD,
                width=0.6, label="Superset overhead", edgecolor="white", linewidth=1)
-        for xi, (api, pct, cached) in enumerate(zip(t.api, t.overhead_pct, t.cached)):
-            ax.text(xi, api / 1000, f"{pct:.0f}%\n", ha="center", va="bottom", fontsize=7,
+        tops = t.api.copy()
+        if not raw.empty:
+            # spread of the whole-dashboard API time: sum the 8 charts per repetition
+            for xi, lb in zip(x, labels):
+                rb = raw[(raw.label == lb) & (raw.backend == backend) & (raw["method"] == "api")]
+                if rb.empty:
+                    continue
+                lo, hi = iqr(rb.groupby("rep").ms.sum())
+                whisker(ax, xi, lo / 1000, hi / 1000, horizontal=False)
+                tops[lb] = max(tops[lb], hi)
+        for xi, (top, pct) in enumerate(zip(tops, t.overhead_pct)):
+            ax.text(xi, top / 1000, f"{pct:.0f}%\n", ha="center", va="bottom", fontsize=7,
                     color=INK2)
-            if pd.notna(cached):
-                ax.text(xi, 0, f"cached\n{fmt_ms(cached)}", ha="center", va="bottom",
-                        fontsize=6.5, color="white")
-        ax.set_xticks(list(x), [SIZE[lb] for lb in labels])
+        ax.set_xticks(list(x), [f"{SIZE[lb].split()[0]}\ncached\n{c / 1000:.1f} s" if pd.notna(c)
+                                else SIZE[lb] for lb, c in zip(labels, t.cached)], fontsize=7.5)
+        ax.set_xlabel("Data size (S 1 mo, M 3 mo, L 12 mo)", fontsize=7.5)
         ax.set_ylabel("Whole dashboard (s)")
         ax.set_title(backend, loc="left", color=INK)
         ax.grid(axis="x", visible=False)
-        ax.set_ylim(0, t.api.max() / 1000 * 1.25)
+        ax.set_ylim(0, tops.max() / 1000 * 1.25)
     handles, names = axes[0].get_legend_handles_labels()
     fig.legend(handles, names, loc="lower center", ncol=2, fontsize=7.5,
-               bbox_to_anchor=(0.5, -0.08))
+               bbox_to_anchor=(0.5, -0.12))
     fig.suptitle("Loading all 8 charts uncached (sum of medians); % = Superset's share",
                  x=0.01, ha="left", fontsize=9.5, color=INK)
     fig.tight_layout()
@@ -202,17 +237,12 @@ def fig_scaling(totals, trips):
     fig, ax = plt.subplots(figsize=(WIDTH * 0.62, 2.8))
     for backend in BACKENDS:
         b = t[t.backend == backend].sort_values("rows")
-        for col, style, name in (("api", "-", "Superset"), ("db", "--", "direct")):
-            ax.plot(b.rows, b[col] / 1000, style, color=COLOR[backend], marker="o")
-            # the two PostgreSQL lines end close together: push them apart
-            dy = {("PostgreSQL", "api"): 5, ("PostgreSQL", "db"): -5}.get((backend, col), 0)
-            ax.annotate(f"{backend} {name}", (b.rows.iloc[-1], b[col].iloc[-1] / 1000),
-                        xytext=(5, dy), textcoords="offset points", va="center",
-                        fontsize=7, color=INK2)
-        ax.plot(b.rows, b.cached / 1000, ":", color=COLOR[backend], marker="s", markersize=4)
-    last = t[t.rows == t.rows.max()]
-    ax.annotate("cached (both)", (t.rows.max(), last.cached.mean() / 1000), xytext=(5, 0),
-                textcoords="offset points", va="center", fontsize=7, color=INK2)
+        for col, style, name, marker in (("api", "-", "through Superset", "o"),
+                                         ("db", "--", "direct SQL", "o"),
+                                         ("cached", ":", "cached (Redis)", "s")):
+            ax.plot(b.rows, b[col] / 1000, style, color=COLOR[backend], marker=marker,
+                    markersize=5 if marker == "o" else 4, label=f"{backend}, {name}")
+    ax.legend(fontsize=7, loc="upper left", bbox_to_anchor=(1.02, 1.0), handlelength=3)
     ticks = sorted(t.rows.unique())
     ax.set_xscale("log")
     ax.set_yscale("log")
@@ -270,9 +300,11 @@ def fig_concurrency(conc, label="months12"):
                 # mark levels where some requests failed (counted in the load time)
                 for u, yy, n in zip(m.users, y, m.errors):
                     if n:
-                        ax.annotate(f"{n} failed", (u, yy), xytext=(0, -11),
+                        ax.annotate(f"{n} failed", (u, yy), xytext=(-24, -26),
                                     textcoords="offset points", ha="center", va="center",
-                                    fontsize=6, color=INK2)
+                                    fontsize=6, color=INK2,
+                                    arrowprops=dict(arrowstyle="-", color=INK2, lw=0.6,
+                                                    shrinkA=1, shrinkB=3))
             ax.set_xscale("log", base=2)
             ax.set_xticks(sorted(b.users.unique()), [str(u) for u in sorted(b.users.unique())])
             if log:
@@ -358,12 +390,13 @@ def tables(totals, trips, explain):
 def main():
     print(f"Reading {RESULTS}\nWriting {OUT}")
     direct, summary = load("direct_summary"), load("summary")
+    raw_direct = load("direct")  # one row per repetition, for the whiskers
     sqllab, conc, explain = load("sqllab_summary"), load("concurrency_summary"), load("explain")
     trips = trips_per_label()
     totals = dashboard_totals(direct, summary) if not direct.empty else pd.DataFrame()
 
-    fig_overhead(direct) if not direct.empty else None
-    fig_dashboard_breakdown(totals)
+    fig_overhead(direct, raw_direct) if not direct.empty else None
+    fig_dashboard_breakdown(totals, raw_direct)
     fig_scaling(totals, trips) if not totals.empty else None
     fig_async(sqllab)
     fig_concurrency(conc) if not conc.empty else None

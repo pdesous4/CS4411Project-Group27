@@ -274,24 +274,35 @@ Sum of median cold times (≈ loading the whole dashboard uncached):
 
 ### Results from our run
 
-Median **cold** (cache bypassed) time in ms, 5 reps, on a 16-core / 16 GB WSL2
-laptop. Raw data: `results/benchmark_months{1,12}_*.csv`.
+Median **cold** (cache bypassed) time in ms, 10 reps (`run_experiments.sh <N> --reps 10`),
+on a 16-thread / 16 GB WSL2 laptop (Intel i9-10885H). Source: `results/summary_months{1,3,12}_20261202_*.csv`,
+the same files `make_figures.py` uses for the report's PostgreSQL/ClickHouse speedup
+figure (the report's scaling section uses E1's direct-SQL times, so its numbers differ slightly). Regenerate
+the table from the newest CSVs with:
 
-| Chart | PG 1 mo | CH 1 mo | PG 12 mo | CH 12 mo | PG/CH @12 |
-|---|---:|---:|---:|---:|---:|
-| Total trips | 299 | 277 | 1,888 | 460 | 4.1× |
-| Trips per day | 1,493 | 245 | 9,660 | 539 | 17.9× |
-| Trip distance distribution | 472 | 253 | 4,886 | 601 | 8.1× |
-| Average fare by pickup borough | 734 | 283 | 7,910 | 958 | 8.3× |
-| Trips by hour of day | 1,977 | 264 | 13,548 | 512 | 26.5× |
-| Tip % by payment type | 608 | 478 | 6,607 | 976 | 6.8× |
-| Top 10 pickup zones | 570 | 288 | 5,609 | 1,083 | 5.2× |
-| Trips by pickup zone (table) | 884 | 322 | 9,149 | 1,446 | 6.3× |
-| **Whole dashboard (sum)** | **7,037** | **2,409** | **59,256** | **6,575** | **9.0×** |
+```bash
+python3 analysis/results_table.py              # add --mode warm for cached requests
+```
 
-1 month = 3,475,204 trips; 12 months = 48,722,388 trips (14× more rows).
-Postgres got ~8.4× slower, ClickHouse ~2.7× slower. **Warm** (cached) requests
-took 110-300 ms on both backends at both sizes, since the database isn't contacted.
+| Chart | PG 1 mo | CH 1 mo | PG 3 mo | CH 3 mo | PG 12 mo | CH 12 mo | PG/CH @12 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Total trips | 432 | 354 | 469 | 267 | 1,101 | 316 | 3.5× |
+| Trips per day | 1,957 | 305 | 3,293 | 305 | 7,504 | 396 | 18.9× |
+| Trips by hour of day | 2,704 | 344 | 6,274 | 295 | 11,467 | 414 | 27.7× |
+| Trip distance distribution (1-mile bins, 30 = 30+) | 702 | 317 | 1,140 | 303 | 3,767 | 437 | 8.6× |
+| Average fare by pickup borough | 943 | 488 | 1,784 | 373 | 6,360 | 675 | 9.4× |
+| Tip % by payment type | 835 | 568 | 1,644 | 374 | 5,566 | 778 | 7.2× |
+| Top 10 pickup zones | 902 | 409 | 1,290 | 384 | 4,418 | 791 | 5.6× |
+| Trips by pickup zone | 1,285 | 458 | 2,477 | 508 | 8,969 | 1,272 | 7.0× |
+| **Whole dashboard (sum)** | **9,762** | **3,242** | **18,371** | **2,810** | **49,152** | **5,079** | **9.7×** |
+
+1 month = 3,475,204 trips; 3 months = 11,197,940; 12 months = 48,722,388 trips
+(14× more rows than 1 month). Going from 1 to 12 months, the whole dashboard got
+~5.0× slower on Postgres and ~1.6× slower on ClickHouse. **Warm** (cached) requests
+took 105-240 ms on both backends at every size, since the database isn't contacted.
+
+An earlier 5-rep run from October (`results/summary_months{1,12}_20261030_*.csv`)
+shows the same pattern (9.0× whole-dashboard gap at 12 months instead of 9.7×).
 
 ### Interpreting the results
 
@@ -517,7 +528,8 @@ CS4411Project-Group27/
 ├── results/                    # benchmark CSVs
 ├── data/                       # downloaded Parquet files (git-ignored)
 ├── analysis/
-│   └── make_figures.py         # results/*.csv -> report figures and tables
+│   ├── make_figures.py         # results/*.csv -> report figures and tables
+│   └── results_table.py        # results/summary_*.csv -> README results table (stdlib only)
 ├── docs-and-reports/
 │   ├── final-report/           # final report (LaTeX source, figures, built PDF)
 │   ├── patrick-proposal/       # project proposal (LaTeX + PDF)

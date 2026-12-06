@@ -3,7 +3,8 @@
 #   bash scripts/run_experiments.sh 1     # 1 month  (S)
 #   bash scripts/run_experiments.sh 3     # 3 months (M)
 #   bash scripts/run_experiments.sh 12    # 12 months (L)
-# Extra arguments are passed to every Python script, e.g. --reps 10.
+# Options such as --reps go to the cache, direct SQL and SQL Lab benchmarks.
+# The query-plan and concurrency runs use their own defaults.
 set -euo pipefail
 months="${1:?usage: run_experiments.sh <months> [--reps N]}"; shift || true
 export MONTHS="$months"

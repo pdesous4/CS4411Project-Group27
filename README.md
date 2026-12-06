@@ -45,6 +45,12 @@ commands gives you:
 enable *Settings → Resources → WSL Integration →* your distro, then *Apply & Restart*.
 Check with `docker version` inside WSL.
 
+**macOS:** use the default Terminal (zsh or bash). Start Docker Desktop first
+(whale icon in the menu bar) and check its memory limit under *Settings → Resources*:
+Docker Desktop's default is often below the 8 GB listed above. On an 8 GB Mac,
+stick to 1 month of data. The commands below work unchanged on macOS (BSD `sed`)
+and Linux (GNU `sed`).
+
 Nothing else (Python, database clients...) needs to be installed on your
 machine: all scripts run inside a container.
 
@@ -53,11 +59,12 @@ machine: all scripts run inside a container.
 ## Quick start
 
 ```bash
-git clone <this repo> && cd CS4411Proj
+git clone https://github.com/pdesous4/CS4411Project-Group27.git && cd CS4411Project-Group27
 
-# 1. configuration (then edit .env and set a real SUPERSET_SECRET_KEY)
+# 1. configuration: copy the template and put a random SUPERSET_SECRET_KEY in it
+#    (-i.bak works on both GNU and BSD/macOS sed; the backup is deleted right after)
 cp .env.example .env
-sed -i "s|^SUPERSET_SECRET_KEY=.*|SUPERSET_SECRET_KEY=$(openssl rand -base64 42)|" .env
+sed -i.bak "s|^SUPERSET_SECRET_KEY=.*|SUPERSET_SECRET_KEY=$(openssl rand -base64 42)|" .env && rm .env.bak
 
 # 2. start the stack (first run builds the image: ~2 min; then ~80 s to become healthy)
 docker compose up -d --build --wait
@@ -87,7 +94,9 @@ To stop: `docker compose down` (keeps data). To wipe everything: `docker compose
 ### Step 2: `docker compose up -d --build --wait`
 
 The first run builds `cs4411/superset:6.1.0-taxi` (official image + DB drivers)
-and pulls Redis, Postgres and ClickHouse. It ends with:
+and pulls Redis, Postgres and ClickHouse. It ends with (the `cs4411proj-` prefix
+is the Compose project name, taken from the folder name, so a fresh clone shows
+`cs4411project-group27-` instead):
 
 ```
  Container cs4411proj-superset-init-1     Exited
@@ -477,7 +486,7 @@ Real problems hit while building this (and their fixes) are in
 ## Project structure
 
 ```
-CS4411Proj/
+CS4411Project-Group27/
 ├── docker-compose.yml          # the whole stack (see diagram below)
 ├── .env.example                # copy to .env; all passwords/secret key/data size
 ├── superset/

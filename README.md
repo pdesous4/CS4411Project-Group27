@@ -277,12 +277,21 @@ Sum of median cold times (≈ loading the whole dashboard uncached):
 Median **cold** (cache bypassed) time in ms, 10 reps (`run_experiments.sh <N> --reps 10`),
 on a 16-thread / 16 GB WSL2 laptop (Intel i9-10885H). Source: `results/summary_months{1,3,12}_20261202_*.csv`,
 the same files `make_figures.py` uses for the report's PostgreSQL/ClickHouse speedup
-figure (the report's scaling section uses E1's direct-SQL times, so its numbers differ slightly). Regenerate
-the table from the newest CSVs with:
+figure (the report's scaling section uses E1's direct-SQL times, so its numbers differ slightly).
+
+To regenerate this table and the report's figures and LaTeX tables from the exact
+December runs, use `--published`. This works from the committed result files without
+starting Docker or rerunning any benchmarks.
 
 ```bash
-python3 analysis/results_table.py              # add --mode warm for cached requests
+python3 analysis/results_table.py --published   # add --mode warm for cached requests
+python3 -m venv .venv
+.venv/bin/python -m pip install -r analysis/requirements.txt
+.venv/bin/python analysis/make_figures.py --published
 ```
+
+The report figures and LaTeX tables are written to `docs-and-reports/final-report/figures/`.
+Omit `--published` to analyze the newest local results for each experiment and data size.
 
 | Chart | PG 1 mo | CH 1 mo | PG 3 mo | CH 3 mo | PG 12 mo | CH 12 mo | PG/CH @12 |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -529,7 +538,8 @@ CS4411Project-Group27/
 ├── data/                       # downloaded Parquet files (git-ignored)
 ├── analysis/
 │   ├── make_figures.py         # results/*.csv -> report figures and tables
-│   └── results_table.py        # results/summary_*.csv -> README results table (stdlib only)
+│   ├── results_table.py        # results/summary_*.csv -> README results table (stdlib only)
+│   └── result_inputs.py        # file selection and published run timestamps
 ├── docs-and-reports/
 │   ├── final-report/           # final report (LaTeX source, figures, built PDF)
 │   ├── patrick-proposal/       # project proposal (LaTeX + PDF)

@@ -3,11 +3,13 @@ Print the README's "Results from our run" table from the benchmark CSVs.
 
     python3 analysis/results_table.py              # cold (cache bypassed), all sizes
     python3 analysis/results_table.py --mode warm  # cached requests instead
+    python3 analysis/results_table.py --published  # exact inputs used in the README
 
 Runs on the host with the standard library only (no pandas needed). Like
 make_figures.py it uses the newest results/summary_<label>_<timestamp>.csv for
 each data size (months1 / months3 / months12) and skips sizes not run yet, so
-the README table and the report figures always come from the same files.
+both scripts follow the same selection rule. Use --published to select the
+committed December runs regardless of any newer results.
 
 Output is a Markdown table (median ms per chart, backend and size, plus the
 PostgreSQL / ClickHouse ratio at the largest size) followed by the files used
@@ -17,20 +19,14 @@ import argparse
 import csv
 import json
 import os
-import re
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RESULTS = os.path.join(ROOT, "results")
-LABELS = ["months1", "months3", "months12"]
+if __package__:
+    from .result_inputs import LABELS, RESULTS, ROOT, result_path
+else:
+    from result_inputs import LABELS, RESULTS, ROOT, result_path
+
 SIZE = {"months1": "1 mo", "months3": "3 mo", "months12": "12 mo"}
 BACKENDS = [("PostgreSQL", "PG"), ("ClickHouse", "CH")]
-
-
-def latest(prefix, label, ext="csv"):
-    """Newest results/<prefix>_<label>_<YYYYmmdd_HHMMSS>.<ext>, or None (same rule as make_figures.py)."""
-    pat = re.compile(rf"^{re.escape(prefix)}_{label}_\d{{8}}_\d{{6}}\.{ext}$")
-    files = sorted(f for f in os.listdir(RESULTS) if pat.match(f))
-    return os.path.join(RESULTS, files[-1]) if files else None
 
 
 def load_summary(path, mode):
@@ -50,10 +46,12 @@ def load_summary(path, mode):
     return medians, order, trips, reps
 
 
-def machine(label):
+def machine(summary_path):
     """Short host description from the env JSON written next to the benchmark CSVs."""
-    path = latest("env_benchmark", label, "json")
-    if not path:
+    summary_name = os.path.basename(summary_path)
+    env_name = "env_benchmark_" + os.path.splitext(summary_name)[0][len("summary_"):] + ".json"
+    path = os.path.join(RESULTS, env_name)
+    if not os.path.isfile(path):
         return None
     with open(path) as f:
         m = json.load(f).get("machine", {})
@@ -68,11 +66,12 @@ def fmt(ms):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--mode", choices=["cold", "warm"], default="cold")
+    ap.add_argument("--published", action="store_true", help="use the committed December runs")
     args = ap.parse_args()
 
     runs = {}
     for label in LABELS:
-        path = latest("summary", label)
+        path = result_path("summary", label, published=args.published)
         if path:
             runs[label] = (path, *load_summary(path, args.mode))
     if not runs:
@@ -110,7 +109,7 @@ def main():
         rows = runs[big][3] / runs[small][3]
         ratio = ", ".join(f"{b} {totals[(big, b)] / totals[(small, b)]:.1f}×" for b, _ in BACKENDS)
         print(f"{SIZE[small]} -> {SIZE[big]}: {rows:.0f}× more rows; whole-dashboard time {SIZE[big]} / {SIZE[small]}: {ratio}")
-    host = machine(big)
+    host = machine(runs[big][0])
     if host:
         print(f"host: {host}")
 

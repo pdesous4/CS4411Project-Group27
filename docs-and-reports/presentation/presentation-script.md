@@ -2,8 +2,8 @@
 
 Group 27, 15 minutes, five parts of about 3 minutes, one speaker each.
 
-Slides: https://claude.ai/artifact/75pYsNDGFtmXC2Qs9v9nxU (18 slides; each slide's speaker
-notes hold the matching part of this script; download as .pptx or PDF from the deck).
+Slides: `Group27-presentation.pptx` in this folder (18 slides, 16:9; each slide's speaker
+notes hold the matching part of this script).
 
 Each part is about 400 spoken words, which takes 3 minutes at a normal pace.
 Read it through out loud once with a timer; cut the sentences marked *(optional)*
@@ -289,5 +289,5 @@ it" → conclusion with Q1–Q4 answered → thank you / repository link.
 - [ ] Each speaker has read their part aloud with a timer (target 2:45 – 3:00).
 - [ ] Demo tabs are open and logged in before recording; both dashboards loaded once.
 - [ ] Decide whether the demo shows 1-month or 12-month numbers and say it in part 2.
-- [ ] Slides use the report's figures (`docs-and-reports/final-report/figures/*.png`).
+- [ ] Put the other four names on the title slide of `Group27-presentation.pptx`.
 - [ ] All five members speak; names on the title slide.

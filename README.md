@@ -275,14 +275,24 @@ Sum of median cold times (≈ loading the whole dashboard uncached):
 ### Results from our run
 
 Median **cold** (cache bypassed) time in ms, 10 reps (`run_experiments.sh <N> --reps 10`),
-on a 16-thread / 16 GB WSL2 laptop (Intel i9-10885H). Source: `results/summary_months{1,3,12}_20261202_*.csv`,
+on a 16-thread / 16 GB WSL2 laptop (Intel i9-10885H). The dashboard totals sum
+individual chart medians. Experiment E5 measures concurrent dashboard loads. Source: `results/summary_months{1,3,12}_20261202_*.csv`,
 the same files `make_figures.py` uses for the report's PostgreSQL/ClickHouse speedup
-figure (the report's scaling section uses E1's direct-SQL times, so its numbers differ slightly). Regenerate
-the table from the newest CSVs with:
+figure (the report's scaling section uses E1's direct-SQL times, so its numbers differ slightly).
+
+To regenerate this table and the report's figures and LaTeX tables from the exact
+December runs, use `--published`. This works from the committed result files without
+starting Docker or rerunning any benchmarks.
 
 ```bash
-python3 analysis/results_table.py              # add --mode warm for cached requests
+python3 analysis/results_table.py --published   # add --mode warm for cached requests
+python3 -m venv .venv
+.venv/bin/python -m pip install -r analysis/requirements.txt
+.venv/bin/python analysis/make_figures.py --published
 ```
+
+The report figures and LaTeX tables are written to `docs-and-reports/final-report/figures/`.
+Omit `--published` to analyze the newest local results for each experiment and data size.
 
 | Chart | PG 1 mo | CH 1 mo | PG 3 mo | CH 3 mo | PG 12 mo | CH 12 mo | PG/CH @12 |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -310,10 +320,8 @@ shows the same pattern (9.0× whole-dashboard gap at 12 months instead of 9.7×)
   generation + DB execution + serialization), measured by the client. The
   warm (cached) numbers (~110 ms) are effectively Superset's fixed overhead;
   subtract them to estimate time spent in the database.
-* **"Cold" means Superset's cache is bypassed, not that the database is cold.**
-  Postgres shared buffers, ClickHouse's mark/uncompressed caches and the OS page
-  cache stay warm between reps (that's what the warm-up query is for). To measure
-  truly cold DB reads, restart the DB containers between reps.
+* **"Cold" means Superset's cache is bypassed.** PostgreSQL shared buffers,
+  ClickHouse caches and the OS page cache can still be warm after the warm-up query.
 * **Fairness notes.** Postgres was given more memory than its tiny defaults
   (`shared_buffers=2GB`, `work_mem=64MB`, 4 parallel workers; see
   `docker-compose.yml`), since ClickHouse uses available memory by default.
@@ -349,7 +357,7 @@ Run everything for one size (loads the data first, ~10 min load for 12 months):
 bash scripts/run_experiments.sh 1
 bash scripts/run_experiments.sh 3
 bash scripts/run_experiments.sh 12
-bash scripts/run_experiments.sh 12 --reps 10    # extra args go to every script
+bash scripts/run_experiments.sh 12 --reps 10    # cache, direct SQL and SQL Lab repetitions
 ```
 
 Or run one script at a time, e.g.
@@ -361,7 +369,8 @@ bash scripts/host_info.sh       # Docker/Compose versions (not visible inside co
 ```
 
 Notes:
-* Each `MONTHS` value is a full reload, so finish one size completely before the next.
+* The runner reuses data when the loaded start month and date range match the request.
+  A different window reloads both databases, so finish one experiment run before starting another.
 * `bench_concurrency.py --modes direct` opens `users × parallel` DB connections;
   keep it under Postgres' `max_connections` (100).
 * E3 polls the query status every 50 ms (`--poll`); the SQL Lab page polls about
@@ -529,7 +538,8 @@ CS4411Project-Group27/
 ├── data/                       # downloaded Parquet files (git-ignored)
 ├── analysis/
 │   ├── make_figures.py         # results/*.csv -> report figures and tables
-│   └── results_table.py        # results/summary_*.csv -> README results table (stdlib only)
+│   ├── results_table.py        # results/summary_*.csv -> README results table (stdlib only)
+│   └── result_inputs.py        # file selection and published run timestamps
 ├── docs-and-reports/
 │   ├── final-report/           # final report (LaTeX source, figures, built PDF)
 │   ├── patrick-proposal/       # project proposal (LaTeX + PDF)

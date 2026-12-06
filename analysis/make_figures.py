@@ -2,11 +2,12 @@
 Turn the CSVs in results/ into the report's figures and tables.
 
     python3 -m venv .venv && .venv/bin/pip install -r analysis/requirements.txt
-    .venv/bin/python analysis/make_figures.py
+    .venv/bin/python analysis/make_figures.py --published
 
 Runs on the host (not in Docker). For every result type it uses the newest
 file of each data size (label months1 / months3 / months12) and skips sizes
-that have not been run yet.
+that have not been run yet. Use --published to use the committed December
+runs regardless of any newer results.
 
 Output (vector PDF for LaTeX + PNG preview):
   docs-and-reports/final-report/figures/
@@ -19,19 +20,20 @@ Output (vector PDF for LaTeX + PNG preview):
     fig_speedup                E2  PostgreSQL / ClickHouse time per chart and size
     tab_overhead.tex, tab_explain.tex, tab_sizes.tex   LaTeX table bodies
 """
+import argparse
 import json
 import os
-import re
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RESULTS = os.path.join(ROOT, "results")
+if __package__:
+    from .result_inputs import LABELS, RESULTS, ROOT, result_path
+else:
+    from result_inputs import LABELS, RESULTS, ROOT, result_path
 OUT = os.path.join(ROOT, "docs-and-reports", "final-report", "figures")
-LABELS = ["months1", "months3", "months12"]
 SIZE = {"months1": "S (1 mo)", "months3": "M (3 mo)", "months12": "L (12 mo)"}
 BACKENDS = ["PostgreSQL", "ClickHouse"]
 
@@ -62,18 +64,11 @@ WIDTH = 5.8  # inches, about \textwidth of the report
 # ---------------------------------------------------------------------------
 # Loading
 # ---------------------------------------------------------------------------
-def latest(prefix, label, ext="csv"):
-    """Newest results/<prefix>_<label>_<YYYYmmdd_HHMMSS>.<ext>, or None."""
-    pat = re.compile(rf"^{re.escape(prefix)}_{label}_\d{{8}}_\d{{6}}\.{ext}$")
-    files = sorted(f for f in os.listdir(RESULTS) if pat.match(f))
-    return os.path.join(RESULTS, files[-1]) if files else None
-
-
-def load(prefix):
-    """Concatenate the newest file of each label, with a `label` column."""
+def load(prefix, published):
+    """Concatenate the selected files, with a `label` column for each size."""
     frames = []
     for label in LABELS:
-        path = latest(prefix, label)
+        path = result_path(prefix, label, published=published)
         if path:
             df = pd.read_csv(path)
             df["label"] = label
@@ -81,17 +76,18 @@ def load(prefix):
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
 
-def trips_per_label():
+def trips_per_label(published):
     out = {}
     for label in LABELS:
-        path = latest("env_direct", label, "json") or latest("env_benchmark", label, "json")
+        path = (result_path("env_direct", label, "json", published=published)
+                or result_path("env_benchmark", label, "json", published=published))
         if path:
             with open(path) as f:
                 rows = json.load(f).get("postgres", {}).get("trips_rows")
             if rows:
                 out[label] = rows
     if len(out) < len(LABELS):  # older runs: the benchmark summary has total_trips
-        s = load("summary")
+        s = load("summary", published)
         for label, g in s.groupby("label"):
             out.setdefault(label, int(g["total_trips"].max()))
     return out
@@ -388,11 +384,18 @@ def tables(totals, trips, explain):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Regenerate the report figures and tables.")
+    parser.add_argument("--published", action="store_true", help="use the committed December runs")
+    published = parser.parse_args().published
+
     print(f"Reading {RESULTS}\nWriting {OUT}")
-    direct, summary = load("direct_summary"), load("summary")
-    raw_direct = load("direct")  # one row per repetition, for the whiskers
-    sqllab, conc, explain = load("sqllab_summary"), load("concurrency_summary"), load("explain")
-    trips = trips_per_label()
+    direct = load("direct_summary", published)
+    summary = load("summary", published)
+    raw_direct = load("direct", published)  # one row per repetition, for the whiskers
+    sqllab = load("sqllab_summary", published)
+    conc = load("concurrency_summary", published)
+    explain = load("explain", published)
+    trips = trips_per_label(published)
     totals = dashboard_totals(direct, summary) if not direct.empty else pd.DataFrame()
 
     fig_overhead(direct, raw_direct) if not direct.empty else None

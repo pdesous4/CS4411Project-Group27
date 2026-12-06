@@ -3,18 +3,30 @@
 #   bash scripts/run_experiments.sh 1     # 1 month  (S)
 #   bash scripts/run_experiments.sh 3     # 3 months (M)
 #   bash scripts/run_experiments.sh 12    # 12 months (L)
-# Extra arguments are passed to every Python script, e.g. --reps 10.
+# Options such as --reps go to the cache, direct SQL and SQL Lab benchmarks.
+# The query-plan and concurrency runs use their own defaults.
 set -euo pipefail
 months="${1:?usage: run_experiments.sh <months> [--reps N]}"; shift || true
 export MONTHS="$months"
 run() { echo; echo ">>> $*"; docker compose run --rm tools python "$@"; }
 
 bash scripts/host_info.sh
-# Skip the (slow) reload when exactly this many months are already loaded
-loaded=$(docker compose run --rm tools python -c \
-  "import sys; sys.path.insert(0, 'scripts'); import common; print(common.loaded_months()[0])" 2>/dev/null | tail -1)
-if [ "$loaded" = "$months" ]; then
-  echo "$months month(s) already loaded; skipping load_data.py"
+# Resolve the requested window inside Compose so .env and shell overrides work
+# exactly as they do for load_data.py.
+window_status=$(docker compose run --rm tools python -c '
+import sys
+sys.path.insert(0, "scripts")
+from common import loaded_months
+from load_data import months_to_load
+
+months = months_to_load()
+if not months:
+    raise SystemExit("MONTHS must be positive")
+if loaded_months() == (len(months), months[0], months[-1]):
+    print("match")
+' | tail -1)
+if [ "$window_status" = "match" ]; then
+  echo "Requested taxi data window already loaded; skipping load_data.py"
 else
   run scripts/load_data.py
 fi

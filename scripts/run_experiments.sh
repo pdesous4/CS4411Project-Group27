@@ -10,11 +10,22 @@ export MONTHS="$months"
 run() { echo; echo ">>> $*"; docker compose run --rm tools python "$@"; }
 
 bash scripts/host_info.sh
-# Skip the (slow) reload when exactly this many months are already loaded
-loaded=$(docker compose run --rm tools python -c \
-  "import sys; sys.path.insert(0, 'scripts'); import common; print(common.loaded_months()[0])" 2>/dev/null | tail -1)
-if [ "$loaded" = "$months" ]; then
-  echo "$months month(s) already loaded; skipping load_data.py"
+# Resolve the requested window inside Compose so .env and shell overrides work
+# exactly as they do for load_data.py.
+window_status=$(docker compose run --rm tools python -c '
+import sys
+sys.path.insert(0, "scripts")
+from common import loaded_months
+from load_data import months_to_load
+
+months = months_to_load()
+if not months:
+    raise SystemExit("MONTHS must be positive")
+if loaded_months() == (len(months), months[0], months[-1]):
+    print("match")
+' | tail -1)
+if [ "$window_status" = "match" ]; then
+  echo "Requested taxi data window already loaded; skipping load_data.py"
 else
   run scripts/load_data.py
 fi

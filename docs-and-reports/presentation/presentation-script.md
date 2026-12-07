@@ -14,7 +14,7 @@ if you run long. Numbers are the same as in the final report (size L = 12 months
 |---|---|---|---|
 | 1 | What Superset is and how it works inside | Ashiti Patel | 0:00 – 3:00 |
 | 2 | Video demo of the running system | Patrick DeSousa | 3:00 – 6:00 |
-| 3 | Questions, setup and method | Speaker 3 | 6:00 – 9:00 |
+| 3 | Questions, setup and method | Piercen DiBerardo | 6:00 – 9:00 |
 | 4 | Results: overhead, cache, scaling, SQL | Trevor Seaman | 9:00 – 12:00 |
 | 5 | Concurrency, lessons learned, conclusion | Speaker 5 | 12:00 – 15:00 |
 
@@ -157,12 +157,12 @@ between them).
 >
 > Everything in this demo, the database connections, datasets, charts,
 > dashboards, filters and security rules, is created by one script through
-> Superset's REST API, so anyone can rebuild it. [Speaker 3] will now explain how
+> Superset's REST API, so anyone can rebuild it. Piercen will now explain how
 > we set up the study.
 
 ---
 
-## Part 3: Questions, setup and method (Speaker 3, 6:00 – 9:00)
+## Part 3: Questions, setup and method (Piercen DiBerardo, 6:00 – 9:00)
 
 **Slides 6–8:** "Four questions" (Q1–Q4) → setup: deployment, versions and data
 sizes → the five experiments, each tagged with its question.
@@ -324,6 +324,6 @@ repository link.
 ## Timing checklist
 
 - [ ] Each speaker has read their part aloud with a timer (target 2:45 – 3:00).
-- [ ] Put the last name on the title slide of `Group27-presentation.pptx` (Member 5).
+- [x] All five names are on the title slide of `Group27-presentation.pptx`.
 - [ ] Part 2 demo recorded, edited to under 3:00, and placed in place of the screenshot slides.
 - [ ] All five members speak; names on the title slide.

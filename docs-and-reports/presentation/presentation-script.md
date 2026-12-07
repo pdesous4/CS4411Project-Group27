@@ -227,7 +227,7 @@ SQL listings and bytes read → Celery.
 > for. Behind ClickHouse it's a third, and at the smallest size it's 78%. So the
 > faster the database, the more of the wait is Superset itself.
 >
-> **[Slide 11]** The overhead doesn't grow with the data. From one month to twelve, the
+> **[Slide 11]** The overhead doesn't grow with the data. From one month of data to twelve, the
 > database time went from 7.3 to 49.7 seconds on PostgreSQL and from 0.7 to
 > 3.7 seconds on ClickHouse, but Superset's part stayed between 1.8 and 2.8
 > seconds at every size. It's a cost per request, not per row.

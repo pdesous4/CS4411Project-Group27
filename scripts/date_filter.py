@@ -43,42 +43,51 @@ def timed(fn):
     return (time.perf_counter() - t0) * 1000
 
 def main():
+    # read command line options
     parser = argparse.ArgumentParser()
     parser.add_argument("--reps", type=int, default=5)
     parser.add_argument("--label", default=default_label())
     args = parser.parse_args()
 
+    # log in to superset and find charts id on eah dashboard
     api = admin_client()
     chart_ids = dashboard_charts(api)[CHART]
     rows = []
     for backend in BACKENDS:
+        # open direct connection to database
         db = connect(backend)
         noindex = None
         if backend == "PostgreSQL":
+            # second postgres connection, index scans switched off
             noindex = connect_postgres()
             with noindex.cursor() as cur:
                 for s in ("enable_indexscan", "enable_bitmapscan", "enable_indexonlyscan"):
                     cur.execute(f"SET {s} = off")
-        # the chart's saved query, with the date range swapped in
+        # the chart's saved query - reuse for each date range
         base = api.get(f"/api/v1/chart/{chart_ids[backend]}")["result"]["query_context"]
         import json
         base = json.loads(base)
         for name, rng in RANGES.items():
+            # swap date range into a copy of chart's query
             qc = copy.deepcopy(base)
             qc["queries"][0]["filters"] = [
                 {"col": "pickup_datetime", "op": "TEMPORAL_RANGE", "val": rng}]
+            # ask superset for sql it generates
             sql = post(api, qc, "query")["query"].strip().rstrip(";")
+            # things to be timed
             tests = {"superset": lambda: post(api, qc, "full"),
                      "direct": lambda: run_sql(backend, db, sql)}
             if noindex:
                 tests["noindex"] = lambda: run_sql(backend, noindex, sql)
             times = {k: [] for k in tests}
-            for fn in tests.values():  # warm-up
+            # warm up
+            for fn in tests.values():
                 fn()
             for _ in range(args.reps):
                 for k, fn in tests.items():
                     api.ensure_fresh()
                     times[k].append(timed(fn))
+            # median per test then overhead = superset - direct
             med = {k: round(statistics.median(v)) for k, v in times.items()}
             rows.append({"label": args.label, "backend": backend, "range": name,
                          "superset_ms": med["superset"], "direct_ms": med["direct"],
@@ -88,6 +97,7 @@ def main():
                   f"{med['direct']:>7}  overhead {med['superset'] - med['direct']:>6}  "
                   f"noindex {med.get('noindex', '-')}")
         db.close()
+    # saving to csv
     path = results_path("datefilter", args.label, timestamp())
     write_csv(path, rows)
     print(f"\nWrote {path}")

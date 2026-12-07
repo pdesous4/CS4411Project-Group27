@@ -1,0 +1,7 @@
+label,backend,range,superset_ms,direct_ms,overhead_ms,noindex_ms
+months1,PostgreSQL,1 day,81,22,59,380
+months1,PostgreSQL,1 week,186,126,60,424
+months1,PostgreSQL,all data,377,321,56,357
+months1,ClickHouse,1 day,54,4,50,
+months1,ClickHouse,1 week,56,5,51,
+months1,ClickHouse,all data,60,10,50,

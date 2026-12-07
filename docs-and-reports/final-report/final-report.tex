@@ -6,6 +6,7 @@
 \usepackage{amsfonts}
 \usepackage{cite}
 \usepackage{graphicx}
+\usepackage{placeins}
 \usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage{listings}
@@ -268,11 +269,11 @@ and can be configured to allow only \texttt{SELECT} statements per database, so 
 opened to analysts without granting write access. Figure~\ref{fig:shot-sqllab} shows a query
 running asynchronously in our deployment.
 
-\begin{figure}[ht]
+\begin{figure}[!htb]
   \centering
   \screenshot{sqllab-async.png}{\textwidth}{SQL Lab running an async query on a taxi database}
-  \caption{SQL Lab in our deployment. The query is executed by a Celery worker and its result
-  is fetched from Redis.}
+  \caption{SQL Lab in our deployment, querying the ClickHouse database. The query is executed by
+  a Celery worker and its result is fetched from Redis.}
   \label{fig:shot-sqllab}
 \end{figure}
 
@@ -300,7 +301,13 @@ filters and a row limit. Explore sends the same chart-data request that a dashbo
 a chart returns the same data, and costs the same, in both places. Figure~\ref{fig:shot-dashboard}
 shows one of our two dashboards.
 
-\begin{figure}[ht]
+The two documents can drift apart: \texttt{params} is what the Explore view and the dashboard
+use, while \texttt{query\_context} is what the chart-data API runs. Charts saved in the UI get
+both; charts created through the REST API get only what the client sends, which we had to work
+around (Section~\ref{sec:challenges}). Rendering is entirely client-side: the server returns
+rows as JSON and a visualization plugin (mostly Apache ECharts~\cite{echarts}) draws them.
+
+\begin{figure}[!htb]
   \centering
   \screenshot{explore.png}{\textwidth}{Explore view editing one of the dashboard's charts}
   \caption{The Explore view: dataset and chart type on the left, metrics, dimensions and filters
@@ -308,19 +315,14 @@ shows one of our two dashboards.
   \label{fig:shot-explore}
 \end{figure}
 
-\begin{figure}[ht]
+\begin{figure}[!htb]
   \centering
-  \screenshot{dashboard-clickhouse.png}{\textwidth}{the 8-chart ClickHouse dashboard with its native filters}
-  \caption{The eight-chart dashboard on ClickHouse, with the date range and borough
-  native filters.}
+  \screenshot{dashboard-clickhouse.png}{0.8\textwidth}{the 8-chart ClickHouse dashboard with its native filters}
+  \caption{The upper part of the eight-chart dashboard on ClickHouse at size L, with the date
+  range and borough native filters on the left.}
   \label{fig:shot-dashboard}
 \end{figure}
-
-The two documents can drift apart: \texttt{params} is what the Explore view and the dashboard
-use, while \texttt{query\_context} is what the chart-data API runs. Charts saved in the UI get
-both; charts created through the REST API get only what the client sends, which we had to work
-around (Section~\ref{sec:challenges}). Rendering is entirely client-side: the server returns
-rows as JSON and a visualization plugin (mostly Apache ECharts~\cite{echarts}) draws them.
+\FloatBarrier
 
 \subsection{Native filters}
 Dashboard-level filters (our date range and borough filters) that add conditions to the
@@ -377,15 +379,18 @@ to the \texttt{WHERE} clause of every query those users run. Our demo user
 ``Total trips'' chart shows 4,643,328 for that user and 48,722,388 for the admin, on both
 backends, matching direct SQL counts (Figure~\ref{fig:shot-rls}).
 
-\begin{figure}[ht]
+\begin{figure}[!htb]
   \centering
-  \screenshot{rls-admin.png}{0.48\textwidth}{Total trips chart, logged in as admin}\hfill
-  \screenshot{rls-queens.png}{0.48\textwidth}{same chart, logged in as queens\_analyst}
-  \caption{Row-level security: the same ``Total trips'' chart seen by the admin (left) and by
-  \texttt{queens\_analyst} (right), whose queries Superset restricts to Queens.}
+  \screenshot{rls-admin.png}{\textwidth}{dashboard top row, logged in as admin}\\[6pt]
+  \screenshot{rls-queens.png}{\textwidth}{same dashboard, logged in as queens\_analyst}
+  \caption{Row-level security: the top of the ClickHouse dashboard seen by the admin (top) and
+  by \texttt{queens\_analyst} (bottom). Superset adds \texttt{pickup\_borough = 'Queens'} to
+  every query that user runs, so ``Total trips'' falls from 48,722,388 to 4,643,328 and the
+  daily counts from about 150k to about 15k.}
   \label{fig:shot-rls}
 \end{figure}
 
+\FloatBarrier
 \subsection{REST API}
 Everything in the UI is available through the REST API (the UI uses it itself). Our whole
 setup (connections, datasets, charts, dashboards, filters, RLS, export) is built through it.
@@ -608,7 +613,7 @@ was similar or smaller (70--164\,ms median). The benefit of async execution
 is therefore not speed but robustness: long queries no longer occupy a web server thread or
 risk the HTTP timeout.
 
-\begin{figure}[ht]
+\begin{figure}[!htb]
   \centering
   \includegraphics[width=0.62\textwidth]{fig_async.pdf}
   \caption{Extra time of asynchronous (Celery) over synchronous SQL Lab execution, per
@@ -616,6 +621,7 @@ risk the HTTP timeout.
   \label{fig:async}
 \end{figure}
 
+\FloatBarrier
 \subsection{SQL generated for each backend (E4)}
 \label{sec:res-sql}
 From one chart definition Superset produces different SQL for each database. For ``Trips per

@@ -219,7 +219,7 @@ SQL listings and bytes read → Celery.
 > coloured part is the database; the grey part is Superset. On ClickHouse,
 > Superset adds a steady 200 to 300 milliseconds per chart. On PostgreSQL it's a
 > similar amount, but noisier, because the queries themselves take several
-> seconds and vary from run to run by about as much as the overhead.
+> seconds and vary from run to run.
 >
 > **[Slide 10]** For the whole eight-chart dashboard, Superset adds about two
 > seconds: 2.2 on PostgreSQL and 1.9 on ClickHouse. Almost the same cost, but a
@@ -227,7 +227,7 @@ SQL listings and bytes read → Celery.
 > for. Behind ClickHouse it's a third, and at the smallest size it's 78%. So the
 > faster the database, the more of the wait is Superset itself.
 >
-> **[Slide 11]** And that overhead doesn't grow with the data. From one month to twelve, the
+> **[Slide 11]** The overhead doesn't grow with the data. From one month to twelve, the
 > database time went from 7.3 to 49.7 seconds on PostgreSQL and from 0.7 to
 > 3.7 seconds on ClickHouse, but Superset's part stayed between 1.8 and 2.8
 > seconds at every size. It's a cost per request, not per row.

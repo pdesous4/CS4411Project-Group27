@@ -219,7 +219,7 @@ SQL listings and bytes read → Celery.
 > coloured part is the database; the grey part is Superset. On ClickHouse,
 > Superset adds a steady 200 to 300 milliseconds per chart. On PostgreSQL it's a
 > similar amount, but noisier, because the queries themselves take several
-> seconds and vary from run to run by about as much as the overhead.
+> seconds and vary from run to run.
 >
 > **[Slide 10]** For the whole eight-chart dashboard, Superset adds about two
 > seconds: 2.2 on PostgreSQL and 1.9 on ClickHouse. Almost the same cost, but a
@@ -227,7 +227,7 @@ SQL listings and bytes read → Celery.
 > for. Behind ClickHouse it's a third, and at the smallest size it's 78%. So the
 > faster the database, the more of the wait is Superset itself.
 >
-> **[Slide 11]** And that overhead doesn't grow with the data. From one month to twelve, the
+> **[Slide 11]** The overhead doesn't grow with the data. From one month of data to twelve, the
 > database time went from 7.3 to 49.7 seconds on PostgreSQL and from 0.7 to
 > 3.7 seconds on ClickHouse, but Superset's part stayed between 1.8 and 2.8
 > seconds at every size. It's a cost per request, not per row.
@@ -241,15 +241,14 @@ SQL listings and bytes read → Celery.
 > data. The worst case is "trips by hour of day", where every timestamp has to be
 > processed.
 >
-> **[Slide 13]** Why? Experiment E4 shows it. Superset generates
+> **[Slide 13]** Experiment E4 demonstrates this. Superset generates
 > almost the same SQL for both. Only the time function, the quoting and the
 > GROUP BY differ. But PostgreSQL stores whole rows, so a full scan reads about
 > 7.8 gigabytes per chart whatever columns the query uses. ClickHouse stores each
 > column separately and reads only what it needs: between 0.1 and 1 gigabyte,
 > 8 to 27 times less. It also processes values in batches rather than one row at a
 > time. For "trips by hour" that makes the database-only gap 90 times: 13.9 seconds
-> against 0.15. *(optional)* PostgreSQL's optimizer still helped: it removed an
-> unnecessary join in five charts and answered two charts from an index alone.
+> against 0.15.
 >
 > **[Slide 14]** Finally Celery: running a query asynchronously cost a median of 139 milliseconds
 > on ClickHouse and 257 on PostgreSQL, about 94 to submit and 55 waiting in the

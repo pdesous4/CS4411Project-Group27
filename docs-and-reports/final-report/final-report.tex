@@ -7,6 +7,7 @@
 \usepackage{cite}
 \usepackage{graphicx}
 \usepackage{placeins}
+\usepackage{needspace}
 \usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage{listings}
@@ -75,6 +76,10 @@ created at Airbnb, went through the Apache Incubator and is now an Apache top-le
 project~\cite{superset}. It plays the same role as commercial business intelligence (BI)
 tools such as Tableau: users connect a database, explore it in a SQL editor (SQL Lab) or
 through a no-code chart builder, and combine charts into interactive dashboards.
+It is one of the most widely used open-source BI platforms, often placed in front of an
+organization's data warehouse as the main way people see its data. For many users, a
+dashboard's response time is therefore their experience of the database, which makes it worth
+knowing how much of that time Superset itself adds.
 
 From a data-management point of view, Superset is unusual because it \emph{stores no
 analytical data and has no query engine}. It keeps only a small metadata database (users,
@@ -106,6 +111,7 @@ data at three sizes.
 The experiments are defined in Section~\ref{sec:experiments}, their results are in
 Section~\ref{sec:results}, and the conclusion answers each question in turn.
 
+\needspace{8\baselineskip}
 \textbf{Contributions.}
 \begin{itemize}
   \item An end-to-end trace of a dashboard query through Superset's components
@@ -341,7 +347,7 @@ is rendered as a Jinja template before it is sent to the database. Macros includ
 deployment includes (a) a saved query with a \texttt{\{\{ borough \}\}} parameter and (b) a
 virtual dataset that uses \texttt{filter\_values('pickup\_borough')} to place the dashboard's
 borough filter \emph{inside} its own SQL rather than around the subquery. Both return the
-same counts as hand-written SQL (4,643,328 Queens trips at 12 months).
+same counts as hand-written SQL (4,643,328 Queens trips at size~L).
 
 \subsection{Caching}
 Superset has separate caches for chart data, metadata, filter state and Explore form state;
@@ -556,7 +562,7 @@ PostgreSQL and 6$\times$ faster on ClickHouse.
 
 \subsection{Scaling with data size}
 Going from S to L multiplies the data by 14 (Figure~\ref{fig:scaling},
-Table~\ref{tab:overhead}). The database time grows almost in proportion: 6.8$\times$ on
+Table~\ref{tab:overhead}). The database time grows less than the data: 6.8$\times$ on
 PostgreSQL (7.3\,s to 49.7\,s) and 5.2$\times$ on ClickHouse (0.71\,s to 3.71\,s).
 Superset's overhead does not grow. It stays between 1.8 and 2.8\,s for the whole dashboard
 at every size and on both backends, and if anything it is slightly lower at L. It is a
@@ -574,7 +580,7 @@ returns stored results without touching the database.
 The S run has somewhat higher fixed costs than the others: the cached time (1.2--1.3\,s
 against 0.9\,s) and the SQL Lab submit time (116\,ms against 90\,ms) are both higher, and
 neither depends on the data. We attribute this to the state of the host during that run (it
-ran last, after five hours of benchmarks), so the S overhead is probably overstated by a few
+ran last, after more than three hours of benchmarks), so the S overhead is probably overstated by a few
 hundred milliseconds. This does not change the conclusion that the overhead is flat.
 
 \begin{figure}[ht]
@@ -621,7 +627,6 @@ risk the HTTP timeout.
   \label{fig:async}
 \end{figure}
 
-\FloatBarrier
 \subsection{SQL generated for each backend (E4)}
 \label{sec:res-sql}
 From one chart definition Superset produces different SQL for each database. For ``Trips per
@@ -817,7 +822,11 @@ the most about Superset.
 \section{Reproducibility}
 \label{sec:repro}
 % =====================================================================
-The repository (\url{https://github.com/pdesous4/CS4411Project-Group27}) rebuilds the study from scratch:
+The repository rebuilds the study from scratch:
+\begin{center}
+\url{https://github.com/pdesous4/CS4411Project-Group27}
+\end{center}
+The quick start is:
 \begin{lstlisting}
 cp .env.example .env              # set SUPERSET_SECRET_KEY
 docker compose up -d --build --wait
@@ -855,7 +864,7 @@ further improvements. For dashboards whose data changes rarely, the Redis cache 
 than either choice.
 
 In terms of our four questions: (Q1) Superset adds about 200--300\,ms per chart, and its cache
-serves the whole dashboard in under a second; (Q2) that cost does not grow with the data, so
+serves the whole dashboard in about 0.9\,s at sizes M and L (1.2--1.3\,s at S); (Q2) that cost does not grow with the data, so
 its share of the wait depends on the backend, from 4\% behind PostgreSQL to 33--78\% behind
 ClickHouse, whose columnar storage reads 8--27 times less data; (Q3) running a query through
 Celery costs a median of 140--260\,ms and buys robustness for long queries rather than speed;

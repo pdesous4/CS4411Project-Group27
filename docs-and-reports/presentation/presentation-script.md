@@ -13,14 +13,14 @@ if you run long. Numbers are the same as in the final report (size L = 12 months
 | Part | Topic | Speaker | Time |
 |---|---|---|---|
 | 1 | What Superset is and how it works inside | Ashiti Patel | 0:00 – 3:00 |
-| 2 | The system in use (screenshots) | Speaker 2 | 3:00 – 6:00 |
+| 2 | Video demo of the running system | Patrick DeSousa | 3:00 – 6:00 |
 | 3 | Questions, setup and method | Speaker 3 | 6:00 – 9:00 |
 | 4 | Results: overhead, cache, scaling, SQL | Speaker 4 | 9:00 – 12:00 |
 | 5 | Concurrency, lessons learned, conclusion | Speaker 5 | 12:00 – 15:00 |
 
-**No live demo.** Part 2 uses screenshots of the running system, so nothing has to
-be running while you record. To retake a screenshot, start the stack with 12 months
-loaded and see `docs-and-reports/final-report/figures/screenshots/`.
+**Demo.** Part 2 is a pre-recorded screen-capture demo of the running system,
+narrated by Patrick and edited into the presentation video. Nothing has to be
+running while the other parts are recorded. The scene-by-scene steps are in Part 2.
 
 ---
 
@@ -68,60 +68,94 @@ diagram (Figure 1 of the report) → the seven steps of one chart request.
 > metadata database and the analytical database. We'll see one of those limits
 > at the end.
 >
-> Now [Speaker 2] will show you what this looks like in practice.
+> Now Patrick will show you the system running.
 
 ---
 
-## Part 2: The system in use (Speaker 2, 3:00 – 6:00)
+## Part 2: Video demo of the running system (Patrick DeSousa, 3:00 – 6:00)
 
-**Slides:** four screenshots of our running deployment with 12 months of data
-(the same ones as Figures 2–5 in the report). There is no live demo; just talk
-over each slide.
+**Format:** a pre-recorded screen capture of our deployment with all 12 months loaded
+(48.7 million trips), with Patrick narrating over it. It replaces the screenshot
+slides. Record it in short clips (one per scene below) and join them, so a slow
+load can be retaken without redoing the whole part. Keep the finished video under
+3:00.
 
-> Before we get to measurements, here is what the system looks like in use. These
-> are screenshots of our own deployment with the full year of data, 48.7 million
-> trips.
+**Before recording:**
+- Start the stack with 12 months loaded and run `scripts/bootstrap.py`.
+- Log in as admin at `http://localhost:8088`.
+- Open each dashboard once so it is cached, but leave the "Pickup borough" filter
+  empty.
+- Have a private/incognito window ready for `queens_analyst`.
+- Use browser zoom of about 125% so text is readable in the video.
+
+### Scene 1: the dashboard and its filters (about 0:50)
+
+**On screen:** open **NYC Yellow Taxi - ClickHouse**. Scroll slowly through the
+eight charts. Then pick **Queens** in the "Pickup borough" native filter and click
+*Apply*; let the charts reload.
+
+> This is our deployment running, with the full year of New York yellow-taxi
+> data, 48.7 million trips. We built two identical dashboards, one on PostgreSQL
+> and one on ClickHouse, each with eight charts: total trips, trips per day,
+> trips by hour, trip distances, average fare by borough, tip percentage by
+> payment type, the top ten pickup zones and a table per zone.
 >
-> **[Slide: the dashboard]** This is one of our two dashboards. We built two
-> identical ones, one on PostgreSQL and one on ClickHouse, each with eight charts
-> over the New York City yellow-taxi trip records: total trips, trips per day,
-> trips by hour, a trip-distance histogram, average fare by borough, tip
-> percentage by payment type, the top ten pickup zones and a table per zone.
-> On the left are two native filters, a date range and a borough. When you pick
-> a value, every chart gets a new condition and queries the database again. The
-> value is part of each chart's cache key, so each filter value is cached
-> separately.
+> On the left are native filters. When I pick Queens and apply it, every chart
+> gets a new condition and sends a new query to ClickHouse. You can see each one
+> reload. The filter value is part of every chart's cache key, so Queens is now
+> cached separately from the unfiltered dashboard.
+
+### Scene 2: the cache (about 0:35)
+
+**On screen:** clear the filter. On the "Trips per day" chart open the ⋮ menu and
+choose *Force refresh*; it takes a moment. Then reload the browser page; the
+chart appears immediately. Hover the chart header to show "Cached …" if visible.
+
+> Superset caches every chart's result in Redis. Force refresh bypasses that
+> cache and sends the query to the database again; that took about a second here.
+> Reloading the page gets the same chart straight from Redis, without touching
+> the database at all. For the whole dashboard, that's the difference between
+> several seconds and under one, and behind PostgreSQL it's almost a minute
+> against under one.
+
+### Scene 3: Explore and SQL Lab (about 0:50)
+
+**On screen:** open the chart **Average fare by pickup borough [ClickHouse]** in
+Explore. Point at the dataset, chart type, metric and dimension; open *View query*
+to show the generated SQL. Then go to **SQL Lab**, select the ClickHouse database
+and run:
+`SELECT z.borough, count(*) AS trips FROM trips AS t LEFT JOIN taxi_zones AS z ON z.location_id = t.pu_location_id GROUP BY 1 ORDER BY 2 DESC`
+(or open the saved query "Trips in one borough (Jinja demo)"). Let the "pending" state
+show before the result arrives.
+
+> This is Explore, the no-code chart builder. I pick a dataset, a chart type, a
+> metric and a dimension, and Superset writes the SQL. Here is that SQL for
+> ClickHouse; the same chart on PostgreSQL produces slightly different SQL,
+> because each database has its own dialect. Explore sends exactly the same
+> request as the dashboard, so a chart costs the same in both places.
 >
-> **[Slide: Explore]** This is Explore, the no-code chart builder, open on
-> "Average fare by pickup borough". You pick a dataset and a chart type, then
-> metrics, dimensions and filters, with no SQL. Superset turns that form into SQL
-> for whichever database is behind the dataset; the same chart produces
-> different SQL for PostgreSQL and ClickHouse, because each has its own dialect.
-> Explore sends exactly the same request as the dashboard, so a chart costs the
-> same in both places. Top right you can see it returned 8 rows in about a second.
->
-> **[Slide: SQL Lab]** This is SQL Lab, the SQL editor, running a query on
-> ClickHouse: trips per pickup borough. We enabled asynchronous execution, so this
-> query wasn't run by the web server at all. It was put on a queue in Redis, a
-> Celery worker ran it and wrote the result back to Redis, and the browser picked
-> it up. Superset logs every query with its timings, and that log is what we use
-> later to measure what this queueing costs.
->
-> **[Slide: row-level security]** Finally, security. The top half is the
-> dashboard as the admin sees it; the bottom half is the same dashboard for a test
-> user, queens_analyst. A row-level-security rule for that user's role adds
-> `pickup_borough = 'Queens'` to every query Superset runs for them. So total
-> trips drop from 48.7 million to 4.6 million, and the daily line from about
-> 150 thousand to about 15 thousand trips a day. We checked these numbers against
+> And this is SQL Lab, the SQL editor. We turned on asynchronous execution, so
+> this query isn't run by the web server. You can see it pending: it went on a
+> queue in Redis, a Celery worker ran it and wrote the result back to Redis, and
+> the browser picked it up. Superset logs every query with its timings, and that
+> log is how we measure the cost of this queue later.
+
+### Scene 4: row-level security (about 0:35)
+
+**On screen:** in the private window, log in as `queens_analyst` and open the same
+dashboard. Show "Total trips" next to the admin window (side by side, or cut
+between them).
+
+> Last, security. This is the same dashboard, logged in as a test user,
+> queens_analyst. A row-level-security rule on that user's role adds
+> pickup_borough equals Queens to every query Superset runs for them. Total
+> trips drop from 48.7 million to 4.6 million. We checked those numbers against
 > counts run directly in both databases, and they match.
 >
-> *(optional)* We also used Jinja templating: SQL in a dataset or saved query can
-> contain parameters and macros, like the dashboard's own filter value, that
-> Superset fills in before sending the query.
->
-> Everything you've seen, the databases, datasets, charts, dashboards, filters
-> and security rules, is created by one script through Superset's REST API, so
-> anyone can rebuild it. [Speaker 3] will explain how we set up the study.
+> Everything in this demo, the database connections, datasets, charts,
+> dashboards, filters and security rules, is created by one script through
+> Superset's REST API, so anyone can rebuild it. [Speaker 3] will now explain how
+> we set up the study.
 
 ---
 
@@ -286,5 +320,6 @@ it" → conclusion with Q1–Q4 answered → thank you / repository link.
 ## Timing checklist
 
 - [ ] Each speaker has read their part aloud with a timer (target 2:45 – 3:00).
-- [ ] Put the other four names on the title slide of `Group27-presentation.pptx`.
+- [ ] Put the other three names on the title slide of `Group27-presentation.pptx`.
+- [ ] Part 2 demo recorded, edited to under 3:00, and placed in place of the screenshot slides.
 - [ ] All five members speak; names on the title slide.

@@ -86,8 +86,9 @@ load can be retaken without redoing the whole part. Keep the finished video unde
 **Before recording:**
 - Start the stack with 12 months loaded and run `scripts/bootstrap.py`.
 - Log in as admin at `http://localhost:8088`.
-- Open each dashboard once so it is cached, but leave the "Pickup borough" filter
-  empty.
+- Open the ClickHouse dashboard once as admin and once as `queens_analyst` so it is
+  cached, with the "Pickup borough" filter empty. Also open the chart
+  **Average fare by pickup borough [PostgreSQL]** once (Scene 3).
 - Have a private/incognito window ready for `queens_analyst`.
 - Use browser zoom of about 125% so text is readable in the video.
 
@@ -123,25 +124,27 @@ chart appears immediately. Hover the chart header to show "Cached …" if visibl
 
 ### Scene 3: Explore and SQL Lab (about 0:50)
 
-**On screen:** open the chart **Average fare by pickup borough [ClickHouse]** in
-Explore. Point at the dataset, chart type, metric and dimension; open *View query*
-to show the generated SQL. Then go to **SQL Lab**, select the ClickHouse database
-and run:
-`SELECT z.borough, count(*) AS trips FROM trips AS t LEFT JOIN taxi_zones AS z ON z.location_id = t.pu_location_id GROUP BY 1 ORDER BY 2 DESC`
-(or open the saved query "Trips in one borough (Jinja demo)"). Let the "pending" state
-show before the result arrives.
+**On screen:** open the chart **Average fare by pickup borough [PostgreSQL]** in
+Explore (open it once beforehand so it loads from the cache). Point at the dataset,
+chart type, metric and dimension; open *View query* and copy the SQL. Then go to
+**SQL Lab**, select the PostgreSQL database, paste the SQL and run it. It takes
+about 9 seconds, so the "pending" state is clearly visible before the result (the
+same 8 rows as the chart) arrives.
 
 > This is Explore, the no-code chart builder. I pick a dataset, a chart type, a
 > metric and a dimension, and Superset writes the SQL. Here is that SQL for
-> ClickHouse; the same chart on PostgreSQL produces slightly different SQL,
+> PostgreSQL; the same chart on ClickHouse produces slightly different SQL,
 > because each database has its own dialect. Explore sends exactly the same
 > request as the dashboard, so a chart costs the same in both places.
 >
-> And this is SQL Lab, the SQL editor. We turned on asynchronous execution, so
-> this query isn't run by the web server. You can see it pending: it went on a
-> queue in Redis, a Celery worker ran it and wrote the result back to Redis, and
-> the browser picked it up. Superset logs every query with its timings, and that
-> log is how we measure the cost of this queue later.
+> And this is SQL Lab, the SQL editor. I can take the exact SQL Superset
+> generated and run it myself. As you can see, when I click run it says pending
+> for a bit. That means the web server didn't run this query itself. It put it on
+> a queue in Redis and answered straight away, and now a Celery worker, a
+> separate background process, is running it on the database. When the worker
+> finishes, it saves the result back to Redis, and the browser picks it up.
+> That's this moment. So a long query never ties up the web server, and the
+> browser can't time out waiting for it.
 
 ### Scene 4: row-level security (about 0:35)
 

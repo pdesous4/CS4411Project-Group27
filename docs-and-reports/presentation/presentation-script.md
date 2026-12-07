@@ -2,7 +2,7 @@
 
 Group 27, 15 minutes, five parts of about 3 minutes, one speaker each.
 
-Slides: `Group27-presentation.pptx` in this folder (21 slides, 16:9; each slide's speaker
+Slides: `Group27-presentation.pptx` in this folder (18 slides, 16:9; each slide's speaker
 notes hold the matching part of this script).
 
 Each part is about 400 spoken words, which takes 3 minutes at a normal pace.
@@ -26,7 +26,7 @@ running while the other parts are recorded. The scene-by-scene steps are in Part
 
 ## Part 1: What Superset is and how it works (Ashiti Patel, 0:00 – 3:00)
 
-**Slides:** title slide with all five names → "What is Superset?" → architecture
+**Slides 1–4:** title slide with all five names → "What is Superset?" → architecture
 diagram (Figure 1 of the report) → the seven steps of one chart request.
 
 > Hi, we're Group 27, and our project is about Apache Superset, an open-source
@@ -73,6 +73,9 @@ diagram (Figure 1 of the report) → the seven steps of one chart request.
 ---
 
 ## Part 2: Video demo of the running system (Patrick DeSousa, 3:00 – 6:00)
+
+**Slide 5** ("Demo: the running system") introduces the video; cut to the recording
+right after it.
 
 **Format:** a pre-recorded screen capture of our deployment with all 12 months loaded
 (48.7 million trips), with Patrick narrating over it. It replaces the screenshot
@@ -161,8 +164,8 @@ between them).
 
 ## Part 3: Questions, setup and method (Speaker 3, 6:00 – 9:00)
 
-**Slides:** "Four questions" (Q1–Q4) → deployment and versions (Table 1) → data
-sizes (Table 2) → the five experiments, each tagged with its question.
+**Slides 6–8:** "Four questions" (Q1–Q4) → setup: deployment, versions and data
+sizes → the five experiments, each tagged with its question.
 
 > Our proposal feedback asked us to keep Superset at the centre, so we didn't just
 > benchmark two databases. We asked four questions about Superset itself.
@@ -215,23 +218,23 @@ sizes (Table 2) → the five experiments, each tagged with its question.
 
 ## Part 4: Results (Speaker 4, 9:00 – 12:00)
 
-**Slides:** Figure 2 (time per chart, database vs. overhead) → Figure 3 (whole
-dashboard per size) → Figure 5 (PostgreSQL ÷ ClickHouse per chart) → the two SQL
-listings and Table 4 (bytes read).
+**Slides 9–14:** time per chart (database vs. overhead) → whole dashboard per
+size → flat overhead and the cache → PostgreSQL ÷ ClickHouse per chart → the two
+SQL listings and bytes read → Celery.
 
-> **[Figure 2]** Here's where a chart's time goes at 48.7 million trips. The
+> **[Slide 9]** Here's where a chart's time goes at 48.7 million trips. The
 > coloured part is the database; the grey part is Superset. On ClickHouse,
 > Superset adds a steady 200 to 300 milliseconds per chart. On PostgreSQL it's a
 > similar amount, but noisier, because the queries themselves take several
 > seconds and vary from run to run by about as much as the overhead.
 >
-> **[Figure 3]** For the whole eight-chart dashboard, Superset adds about two
+> **[Slide 10]** For the whole eight-chart dashboard, Superset adds about two
 > seconds: 2.2 on PostgreSQL and 1.9 on ClickHouse. Almost the same cost, but a
 > very different share. Behind PostgreSQL it's only 4% of what the user waits
 > for. Behind ClickHouse it's a third, and at the smallest size it's 78%. So the
 > faster the database, the more of the wait is Superset itself.
 >
-> And that overhead doesn't grow with the data. From one month to twelve, the
+> **[Slide 11]** And that overhead doesn't grow with the data. From one month to twelve, the
 > database time went from 7.3 to 49.7 seconds on PostgreSQL and from 0.7 to
 > 3.7 seconds on ClickHouse, but Superset's part stayed between 1.8 and 2.8
 > seconds at every size. It's a cost per request, not per row.
@@ -240,12 +243,12 @@ listings and Table 4 (bytes read).
 > 0.9 seconds on both backends. That's 59 times faster than uncached PostgreSQL
 > and 6 times faster than uncached ClickHouse.
 >
-> **[Figure 5]** Comparing the backends directly, through Superset, PostgreSQL is
+> **[Slide 12]** Comparing the backends directly, through Superset, PostgreSQL is
 > 3.5 to 28 times slower per chart at the largest size, and the gap grows with the
 > data. The worst case is "trips by hour of day", where every timestamp has to be
 > processed.
 >
-> **[SQL listings + Table 4]** Why? Experiment E4 shows it. Superset generates
+> **[Slide 13]** Why? Experiment E4 shows it. Superset generates
 > almost the same SQL for both. Only the time function, the quoting and the
 > GROUP BY differ. But PostgreSQL stores whole rows, so a full scan reads about
 > 7.8 gigabytes per chart whatever columns the query uses. ClickHouse stores each
@@ -255,7 +258,7 @@ listings and Table 4 (bytes read).
 > against 0.15. *(optional)* PostgreSQL's optimizer still helped: it removed an
 > unnecessary join in five charts and answered two charts from an index alone.
 >
-> Finally Celery: running a query asynchronously cost a median of 139 milliseconds
+> **[Slide 14]** Finally Celery: running a query asynchronously cost a median of 139 milliseconds
 > on ClickHouse and 257 on PostgreSQL, about 94 to submit and 55 waiting in the
 > queue. So async execution doesn't make queries faster; it makes long queries
 > safe, because they no longer hold a web server thread or hit HTTP timeouts.
@@ -266,10 +269,11 @@ listings and Table 4 (bytes read).
 
 ## Part 5: Concurrency, lessons learned, conclusion (Speaker 5, 12:00 – 15:00)
 
-**Slides:** Figure 7 (concurrent users) → limitations → "What we learned building
-it" → conclusion with Q1–Q4 answered → thank you / repository link.
+**Slides 15–18:** concurrent users (also talk through the limitations here) →
+"Four lessons from building it" → conclusion with Q1–Q4 answered → thank you /
+repository link.
 
-> **[Figure 7]** In our last experiment, up to eight simulated users load the
+> **[Slide 15]** In our last experiment, up to eight simulated users load the
 > dashboard at once. Without the cache, Superset's curve follows the direct-SQL
 > curve on both backends. The database is the bottleneck, so each user's wait
 > grows roughly in proportion to the number of users. Cached loads slow down too,
@@ -284,12 +288,12 @@ it" → conclusion with Q1–Q4 answered → thank you / repository link.
 > component limit we mentioned at the start: a setting in Superset, not in the
 > analytical database.
 >
-> **[Limitations]** A few limits to keep in mind: everything ran on one laptop, so
+> **[Still slide 15]** A few limits to keep in mind: everything ran on one laptop, so
 > there's no network latency and all components share the CPU; "cold" only
 > bypassed Superset's cache, not the databases' own memory; and we tested one
 > workload of eight aggregate charts, which favours a column store.
 >
-> **[Lessons]** Building it taught us a lot about Superset too. The official image
+> **[Slide 16]** Building it taught us a lot about Superset too. The official image
 > ships with no database drivers, and the newest ClickHouse driver is rejected by
 > Superset's own dependency rules, so we pinned versions from Superset's
 > dependency file. Charts created through the API don't get the query definition
@@ -299,7 +303,7 @@ it" → conclusion with Q1–Q4 answered → thank you / repository link.
 > weren't. *(optional)* Our repository's CHALLENGES file documents sixteen of
 > these.
 >
-> **[Conclusion]** So, our four questions. One: Superset adds about 200 to
+> **[Slide 17]** So, our four questions. One: Superset adds about 200 to
 > 300 milliseconds per chart, and its cache serves a whole dashboard in under a
 > second. Two: that cost doesn't grow with the data, so its share depends on the
 > backend, from 4% behind PostgreSQL to a third or more behind ClickHouse.
@@ -313,13 +317,13 @@ it" → conclusion with Q1–Q4 answered → thank you / repository link.
 > settings: cache timeouts, web server processes and connection pools.
 >
 > Everything is reproducible from our GitHub repository with one
-> `docker compose up` and two scripts. Thank you.
+> `docker compose up` and a few scripts. **[Slide 18]** Thank you.
 
 ---
 
 ## Timing checklist
 
 - [ ] Each speaker has read their part aloud with a timer (target 2:45 – 3:00).
-- [ ] Put the other three names on the title slide of `Group27-presentation.pptx`.
+- [ ] Put the last two names on the title slide of `Group27-presentation.pptx` (Member 4, Member 5).
 - [ ] Part 2 demo recorded, edited to under 3:00, and placed in place of the screenshot slides.
 - [ ] All five members speak; names on the title slide.

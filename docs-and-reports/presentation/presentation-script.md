@@ -167,52 +167,45 @@ between them).
 **Slides 6–8:** "Four questions" (Q1–Q4) → setup: deployment, versions and data
 sizes → the five experiments, each tagged with its question.
 
-> Our proposal feedback asked us to keep Superset at the centre, so we didn't just
-> benchmark two databases. We asked four questions about Superset itself.
+> You've just seen how Superset turns taxi data into a dashboard. When you open
+> that dashboard, where does the wait come from? We wanted to measure how much
+> time Superset adds, how much its cache saves, and how those numbers change
+> with the amount of data and the database behind it. We also wanted to see
+> what changes when queries run in the background or several users open the
+> dashboard at once.
 >
-> Q1: how much latency does Superset add on top of the database, and how much does
-> its cache save? Q2: how does that change with data size and with the backend's
-> storage layout? Q3: what does running queries through Celery cost? And Q4: how
-> does Superset behave when several users load a dashboard at the same time?
+> **[Slide 7]** We ran Superset, PostgreSQL and ClickHouse in Docker Compose on
+> the same laptop. Both databases got the same New York City yellow-taxi records
+> and served the same eight charts. PostgreSQL stores data by row, and
+> ClickHouse stores it by column. We tested one month, three months and the
+> full year of 2025. That's about 3.5 million, 11.2 million and 48.7 million
+> trips. Running the same workload at each size let us compare how the two
+> backends scaled.
 >
-> **[Deployment slide]** Everything runs in Docker Compose on one laptop: an
-> 8-core i9 with 16 gigabytes of memory. We used Superset 6.1.0, PostgreSQL 16 and
-> ClickHouse 26.8, with every image and driver version pinned. Because PostgreSQL's
-> default memory settings are tiny, we gave it a 2-gigabyte buffer pool and four
-> parallel workers per query, to keep the comparison fair.
+> **[Slide 8]** In E1, we took the SQL Superset generated for each chart and
+> timed it two ways: through Superset's chart API and directly against the
+> database using the same driver. The difference estimates how much time
+> Superset adds.
 >
-> **[Data slide]** The data is the public TLC yellow-taxi trip records for 2025.
-> Our loader reads each monthly Parquet file once and writes the same rows into
-> both databases. We tested three sizes: one month, 3.5 million trips; three
-> months, 11.2 million; and the full year, 48.7 million trips. At that size the
-> table takes 9.3 gigabytes in PostgreSQL and only 1.6 in ClickHouse, because
-> ClickHouse compresses each column.
+> In E2, we timed chart requests with Superset's Redis cache bypassed and
+> again with the results served from Redis. That tells us how much time the
+> cache saves. We ran both comparisons at all three data sizes.
 >
-> **[Experiments slide]** We ran five experiments, each 10 times after a warm-up,
-> and we report medians.
+> In E3, we ran the same SQL Lab queries synchronously and through Celery.
+> Superset's timestamps let us break down the asynchronous path into time
+> spent submitting, waiting in the queue and running the query.
 >
-> E1 measures Superset's overhead: for each chart we take the exact SQL Superset
-> generates and time it through Superset's chart API and directly against the
-> database, with the same driver. The difference is what Superset adds. That answers Q1.
+> In E4, we compared the SQL and query plans from each database to understand
+> why their timings differed.
 >
-> E2 measures the cache: each chart with the cache bypassed, then served from
-> Redis. Running E1 and E2 at all three sizes answers Q2.
+> Finally, in E5, we simulated one, two, four and eight users loading the
+> dashboard at the same time. We compared requests through Superset with
+> direct database queries to see where the system slowed down under load.
 >
-> E3 runs the same queries in SQL Lab synchronously and through Celery, and uses
-> Superset's own timestamps to split the time into submitting, queueing and
-> running. That's Q3.
+> *(optional)* We saved the exact benchmark files behind the report so reviewers
+> can regenerate the figures and tables without rerunning the experiments.
 >
-> E4 collects the SQL Superset generates for each backend and the databases'
-> query plans, to explain *why* the backends differ.
->
-> And E5 simulates 1, 2, 4 and 8 users loading the full dashboard at once,
-> through Superset and directly, which answers Q4.
->
-> *(optional)* Every script records the machine and software versions next to its
-> results, and we checked that the whole setup rebuilds from a fresh clone of our
-> repository.
->
-> Trevor will now go through what we found.
+> Trevor will now show you what we found.
 
 ---
 

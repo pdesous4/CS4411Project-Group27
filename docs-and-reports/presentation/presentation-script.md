@@ -212,11 +212,11 @@ sizes → the five experiments, each tagged with its question.
 > results, and we checked that the whole setup rebuilds from a fresh clone of our
 > repository.
 >
-> [Speaker 4] will now go through what we found.
+> Trevor will now go through what we found.
 
 ---
 
-## Part 4: Results (Speaker 4, 9:00 – 12:00)
+## Part 4: Results (Trevor Seaman, 9:00 – 12:00)
 
 **Slides 9–14:** time per chart (database vs. overhead) → whole dashboard per
 size → flat overhead and the cache → PostgreSQL ÷ ClickHouse per chart → the two
@@ -324,6 +324,6 @@ repository link.
 ## Timing checklist
 
 - [ ] Each speaker has read their part aloud with a timer (target 2:45 – 3:00).
-- [ ] Put the last two names on the title slide of `Group27-presentation.pptx` (Member 4, Member 5).
+- [ ] Put the last name on the title slide of `Group27-presentation.pptx` (Member 5).
 - [ ] Part 2 demo recorded, edited to under 3:00, and placed in place of the screenshot slides.
 - [ ] All five members speak; names on the title slide.

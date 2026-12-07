@@ -23,11 +23,3 @@ Median time in milliseconds, 1 month of data (the later of the two runs; the ear
 | 1 day     | ClickHouse  | 60                | 5               | 55                | n/a                  |
 | 1 week    | ClickHouse  | 59                | 6               | 53                | n/a                  |
 | All data  | ClickHouse  | 63                | 9               | 54                | n/a                  |
-
-## What we found
-
-**The index pays off when the filter is selective.** One day is only about 3% of January's rows, and with the index PostgreSQL answered in 19 ms instead of 366 ms, about 19 times faster. One week is about 23% of the rows, and the gap shrank to about 3.7 times (123 ms against 460 ms). With no filter, the index made no difference (324 ms against 363 ms), because every row is needed anyway. This is the usual access-path trade-off from query evaluation: the more rows a filter keeps, the less an index helps, and a sequential scan eventually wins.
-
-**ClickHouse was fast at every range.** It took 5 to 9 ms direct. That fits its design: data sorted by date, a sparse index that skips blocks, and reading only the columns the query needs. We didn't measure rows read, so this is an explanation, not something we proved.
-
-**Superset's overhead stayed flat.**

@@ -241,15 +241,14 @@ SQL listings and bytes read → Celery.
 > data. The worst case is "trips by hour of day", where every timestamp has to be
 > processed.
 >
-> **[Slide 13]** Why? Experiment E4 shows it. Superset generates
+> **[Slide 13]** Experiment E4 demonstrates this. Superset generates
 > almost the same SQL for both. Only the time function, the quoting and the
 > GROUP BY differ. But PostgreSQL stores whole rows, so a full scan reads about
 > 7.8 gigabytes per chart whatever columns the query uses. ClickHouse stores each
 > column separately and reads only what it needs: between 0.1 and 1 gigabyte,
 > 8 to 27 times less. It also processes values in batches rather than one row at a
 > time. For "trips by hour" that makes the database-only gap 90 times: 13.9 seconds
-> against 0.15. *(optional)* PostgreSQL's optimizer still helped: it removed an
-> unnecessary join in five charts and answered two charts from an index alone.
+> against 0.15.
 >
 > **[Slide 14]** Finally Celery: running a query asynchronously cost a median of 139 milliseconds
 > on ClickHouse and 257 on PostgreSQL, about 94 to submit and 55 waiting in the

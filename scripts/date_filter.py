@@ -30,8 +30,67 @@ RANGES = {
     "all data": "No filter",
 }
 
+# helper function to send chart request to superset and return result
+def post(api, qc, result_type):
+    q = copy.deepcopy(qc)
+    q["result_type"], q["force"] = result_type, True
+    return api.post("/api/v1/chart/data", q)["result"][0]
+
+# stopwatch helper for timing
+def timed(fn):
+    t0 = time.perf_counter()
+    fn()
+    return (time.perf_counter() - t0) * 1000
+
 def main():
-    return
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--reps", type=int, default=5)
+    parser.add_argument("--label", default=default_label())
+    args = parser.parse_args()
+
+    api = admin_client()
+    chart_ids = dashboard_charts(api)[CHART]
+    rows = []
+    for backend in BACKENDS:
+        db = connect(backend)
+        noindex = None
+        if backend == "PostgreSQL":
+            noindex = connect_postgres()
+            with noindex.cursor() as cur:
+                for s in ("enable_indexscan", "enable_bitmapscan", "enable_indexonlyscan"):
+                    cur.execute(f"SET {s} = off")
+        # the chart's saved query, with the date range swapped in
+        base = api.get(f"/api/v1/chart/{chart_ids[backend]}")["result"]["query_context"]
+        import json
+        base = json.loads(base)
+        for name, rng in RANGES.items():
+            qc = copy.deepcopy(base)
+            qc["queries"][0]["filters"] = [
+                {"col": "pickup_datetime", "op": "TEMPORAL_RANGE", "val": rng}]
+            sql = post(api, qc, "query")["query"].strip().rstrip(";")
+            tests = {"superset": lambda: post(api, qc, "full"),
+                     "direct": lambda: run_sql(backend, db, sql)}
+            if noindex:
+                tests["noindex"] = lambda: run_sql(backend, noindex, sql)
+            times = {k: [] for k in tests}
+            for fn in tests.values():  # warm-up
+                fn()
+            for _ in range(args.reps):
+                for k, fn in tests.items():
+                    api.ensure_fresh()
+                    times[k].append(timed(fn))
+            med = {k: round(statistics.median(v)) for k, v in times.items()}
+            rows.append({"label": args.label, "backend": backend, "range": name,
+                         "superset_ms": med["superset"], "direct_ms": med["direct"],
+                         "overhead_ms": med["superset"] - med["direct"],
+                         "noindex_ms": med.get("noindex", "")})
+            print(f"{backend:<11}{name:<10} superset {med['superset']:>7}  direct "
+                  f"{med['direct']:>7}  overhead {med['superset'] - med['direct']:>6}  "
+                  f"noindex {med.get('noindex', '-')}")
+        db.close()
+    path = results_path("datefilter", args.label, timestamp())
+    write_csv(path, rows)
+    print(f"\nWrote {path}")
 
 if __name__ == "__main__":
     main()

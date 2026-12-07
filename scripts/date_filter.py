@@ -22,6 +22,14 @@ import time
 from common import (BACKENDS, admin_client, connect, connect_postgres, dashboard_charts,
                     default_label, results_path, run_sql, timestamp, write_csv)
 
+# test settings
+CHART = "Trips per day"
+RANGES = {
+    "1 day": "2025-01-15T00:00:00 : 2025-01-16T00:00:00",
+    "1 week": "2025-01-15T00:00:00 : 2025-01-22T00:00:00",
+    "all data": "No filter",
+}
+
 def main():
     return
 

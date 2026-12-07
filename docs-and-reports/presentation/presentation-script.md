@@ -16,7 +16,7 @@ if you run long. Numbers are the same as in the final report (size L = 12 months
 | 2 | Video demo of the running system | Patrick DeSousa | 3:00 – 6:00 |
 | 3 | Questions, setup and method | Piercen DiBerardo | 6:00 – 9:00 |
 | 4 | Results: overhead, cache, scaling, SQL | Trevor Seaman | 9:00 – 12:00 |
-| 5 | Concurrency, lessons learned, conclusion | Speaker 5 | 12:00 – 15:00 |
+| 5 | Concurrency, lessons learned, conclusion | Haochen Ding | 12:00 – 15:00 |
 
 **Demo.** Part 2 is a pre-recorded screen-capture demo of the running system,
 narrated by Patrick and edited into the presentation video. Nothing has to be

@@ -12,7 +12,7 @@ if you run long. Numbers are the same as in the final report (size L = 12 months
 
 | Part | Topic | Speaker | Time |
 |---|---|---|---|
-| 1 | What Superset is and how it works inside | Speaker 1 | 0:00 – 3:00 |
+| 1 | What Superset is and how it works inside | Ashiti Patel | 0:00 – 3:00 |
 | 2 | Live demo of the features | Speaker 2 | 3:00 – 6:00 |
 | 3 | Questions, setup and method | Speaker 3 | 6:00 – 9:00 |
 | 4 | Results: overhead, cache, scaling, SQL | Speaker 4 | 9:00 – 12:00 |
@@ -28,7 +28,7 @@ then show 3,475,204 vs 294,981 trips instead of the 12-month numbers. Either say
 
 ---
 
-## Part 1: What Superset is and how it works (Speaker 1, 0:00 – 3:00)
+## Part 1: What Superset is and how it works (Ashiti Patel, 0:00 – 3:00)
 
 **Slides:** title slide with all five names → "What is Superset?" → architecture
 diagram (Figure 1 of the report) → the seven steps of one chart request.
